@@ -123,6 +123,10 @@ body {
   color: #fafafa;
 }
 
+/* Same Chrome repaint issue for the primary text utility: use literal values. */
+.text-fg { color: #0a0a0a; }
+[data-theme="dark"] .text-fg { color: #fafafa; }
+
 /* Type scale — NLZ text styles */
 .t-display-xl { font-size: 56px; line-height: 1.08; letter-spacing: -0.03em; font-weight: 500; }
 .t-hero { font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 500; }
