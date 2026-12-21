@@ -109,11 +109,18 @@
   --color-insight: var(--insight-bg);
 }
 
+/* Literal colours per theme (not var()) so Chrome re-cascades inherited
+   text colour when the theme flips. With var() it can keep the old paint. */
 body {
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  background: #ffffff;
+  color: #0a0a0a;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   font-feature-settings: "tnum" 0;
+}
+
+[data-theme="dark"] body {
+  background: #171717;
+  color: #fafafa;
 }
 
 /* Type scale — NLZ text styles */
