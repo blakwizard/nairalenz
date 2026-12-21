@@ -9,8 +9,10 @@ import { useSession } from "@/lib/session";
 /** One-page summary, opened by Export → Download PDF. Uses the browser's "Save as PDF". */
 export default function Summary() {
   const s = useSession();
-  const p = useMemo(() => buildPulse(s, "all"), [s]);
-  const hide = typeof window === "undefined" || new URLSearchParams(window.location.search).get("hide") !== "0";
+  const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+  const stmt = q?.get("s") === "2" ? 2 : 1;
+  const p = useMemo(() => buildPulse(s, "all", stmt), [s, stmt]);
+  const hide = !q || q.get("hide") !== "0";
 
   useEffect(() => {
     const t = setTimeout(() => window.print(), 500);
@@ -24,7 +26,7 @@ export default function Summary() {
         <span className="t-small font-medium">NairaLenz</span>
         <span className="t-caption ml-auto text-[#737373]">Made from your answers. The statement itself was deleted after reading.</span>
       </div>
-      <h1 className="t-title mt-6">Money Pulse · Sep–Nov 2026</h1>
+      <h1 className="t-title mt-6">Money Pulse · {stmt === 1 ? "Sep–Nov 2026" : "Dec 2026 – Jan 2027"}</h1>
       <p className="t-small text-[#737373]">GTBank {hide ? "····4417" : "0123454417"} · Tobiloba Grace Adeleke</p>
 
       <div className="mt-6 grid grid-cols-4 rounded-xl border border-[#e5e5e5]">

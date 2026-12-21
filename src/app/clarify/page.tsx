@@ -11,14 +11,20 @@ import { useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { DemoStates, FlowHeader, Page, naira } from "@/components/flow";
 import { ButtonLink, Icon } from "@/components/ui";
-import { UNCLEAR_START, questions, railAnswer, type Question } from "@/data/clarify";
+import { UNCLEAR_START, questions as questions1, questions2, railAnswer, remembered, type Question } from "@/data/clarify";
+import { statement2 } from "@/data/statement2";
 import { setSession, useSession } from "@/lib/session";
 
 const answeredReal = (a?: string) => !!a && a !== "skip";
 
+// Second statement: clarity is measured against all money in and out (₦1,927,012).
+const BASE2 = statement2.reduce((a, r) => a + r.debit + r.credit, 0);
+
 export default function Clarify() {
   const session = useSession();
   const { answers } = session;
+  const returning = session.stmt === 2;
+  const questions = returning ? questions2 : questions1;
   const [last, setLast] = useState<{ id: string; answer: string } | null>(null);
 
   const idx = questions.findIndex((q) => !(q.id in answers));
@@ -26,13 +32,16 @@ export default function Clarify() {
   const q = done ? null : questions[idx];
 
   const settled = questions.reduce((s, x) => s + (answeredReal(answers[x.id]) ? x.settles : 0), 0);
-  const pct = Math.round((settled / UNCLEAR_START) * 100);
+  const unclearStart = returning ? 75000 : UNCLEAR_START;
+  const pct = returning
+    ? Math.floor(((BASE2 - (unclearStart - settled)) / BASE2) * 100)
+    : Math.round((settled / UNCLEAR_START) * 100);
 
   function answer(question: Question, a: string) {
     setSession((s) => ({
       ...s,
       answers: { ...s.answers, [question.id]: a },
-      remember: { ...s.remember, [question.id]: s.remember[question.id] ?? question.remember },
+      remember: { ...s.remember, [question.id]: s.remember[question.id] ?? (question.remember && !question.rememberOff) },
     }));
     setLast(a === "skip" ? null : { id: question.id, answer: a });
   }
@@ -52,13 +61,13 @@ export default function Clarify() {
   return (
     <Page>
       <FlowHeader
-        step={done ? "Step 3 of 3 · Clarify" : `Step 3 of 3 · Clarify · Question ${idx + 1} of 5`}
+        step={done ? "Step 3 of 3 · Clarify" : returning ? "Clarify · 1 new question" : `Step 3 of 3 · Clarify · Question ${idx + 1} of 5`}
         back="/first-read"
-        backLabel="Back to summary"
+        backLabel={returning ? "Back to first read" : "Back to summary"}
       />
       <main className="flex flex-1 items-center justify-center px-6 py-16">
         <div className="grid w-full max-w-[1100px] items-start gap-8 md:grid-cols-[320px_1fr]">
-          <Rail answers={answers} current={q?.id} pct={pct} remaining={UNCLEAR_START - settled} />
+          <Rail answers={answers} current={q?.id} pct={pct} remaining={unclearStart - settled} questions={questions} returning={returning} />
 
           <div>
             {lastQ && last && !done && (
@@ -77,13 +86,13 @@ export default function Clarify() {
             )}
 
             {done ? (
-              <AllClear answers={answers} />
+              <AllClear answers={answers} questions={questions} returning={returning} />
             ) : (
               q && (
                 <QuestionCard
                   key={q.id}
                   q={q}
-                  remember={session.remember[q.id] ?? q.remember}
+                  remember={session.remember[q.id] ?? (q.remember && !q.rememberOff)}
                   onRemember={(v) => setSession((s) => ({ ...s, remember: { ...s.remember, [q.id]: v } }))}
                   onAnswer={(a) => answer(q, a)}
                 />
@@ -96,7 +105,7 @@ export default function Clarify() {
       <DemoStates
         current={done ? "done" : `q${idx + 1}`}
         states={[
-          { key: "reset", label: "Start the questions over", href: "/first-read?reset=1" },
+          ...(returning ? [] : [{ key: "reset", label: "Start the questions over", href: "/first-read?reset=1" }]),
           { key: "pulse", label: "Skip to insights (unclear)", href: "/pulse?state=unclear" },
         ]}
       />
@@ -109,11 +118,15 @@ function Rail({
   current,
   pct,
   remaining,
+  questions,
+  returning,
 }: {
   answers: Record<string, string>;
   current?: string;
   pct: number;
   remaining: number;
+  questions: Question[];
+  returning: boolean;
 }) {
   const complete = pct === 100;
   return (
@@ -159,6 +172,16 @@ function Rail({
             </li>
           );
         })}
+        {returning &&
+          remembered.filter((r) => r.id !== "self").map((r) => (
+            <li key={r.id} className="flex items-center gap-3 px-2.5 py-2.5 opacity-60">
+              <Avatar initials={r.initials} tone={r.tone} size={32} />
+              <div>
+                <p className="t-small text-fg-2">{r.who}</p>
+                <p className="t-caption text-fg-2">{r.tag} · remembered</p>
+              </div>
+            </li>
+          ))}
       </ol>
     </aside>
   );
@@ -216,6 +239,7 @@ function QuestionCard({
           both out, so it doesn’t count as your income or your spending.
         </p>
       )}
+      {q.hint && <p className="t-small mt-3 text-fg-2">{q.hint}</p>}
       {q.guess && (
         <p className="t-small mt-2 flex items-center gap-2 text-fg-2">
           <Icon icon={HelpCircleIcon} size={16} />
@@ -261,7 +285,7 @@ function QuestionCard({
   );
 }
 
-function AllClear({ answers }: { answers: Record<string, string> }) {
+function AllClear({ answers, questions, returning }: { answers: Record<string, string>; questions: Question[]; returning: boolean }) {
   const skipped = questions.filter((x) => answers[x.id] === "skip");
   const labelled = questions.filter((x) => answeredReal(answers[x.id])).reduce((s, x) => s + x.lines.length, 0);
   const allClear = skipped.length === 0;
@@ -276,12 +300,23 @@ function AllClear({ answers }: { answers: Record<string, string> }) {
           <h1 className="t-title">{allClear ? "All clear. Every naira is explained." : "Done for now."}</h1>
           <p className="t-small text-fg-2">
             {allClear
-              ? `5 answers labelled ${labelled} payments. Here’s what you told us.`
+              ? returning
+                ? "1 answer, plus 16 payments sorted from your saved labels."
+                : `5 answers labelled ${labelled} payments. Here’s what you told us.`
               : `${naira(unclear)} is still unclear. It stays in its own bucket, nothing is guessed.`}
           </p>
         </div>
       </div>
       <ul className="mt-6">
+        {returning &&
+          remembered.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 border-t border-hairline py-3.5">
+              <Avatar initials={r.initials} tone={r.tone} size={28} />
+              <span className="t-small flex-1 font-medium">{r.who}</span>
+              <span className="t-caption rounded-md bg-subtle px-2 py-0.5">{r.tag}</span>
+              <span className="t-small w-44 text-right tnum text-fg-2">{r.meta}</span>
+            </li>
+          ))}
         {questions.map((x) => {
           const a = answers[x.id];
           return (

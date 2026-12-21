@@ -20,6 +20,10 @@ export type Question = {
   /** Suggested answer + the visible reason */
   guess?: { option: string; reason: string };
   remember: boolean;
+  /** Remember box starts unticked (one-off money) */
+  rememberOff?: boolean;
+  /** A soft hint under the question, without picking an answer */
+  hint?: string;
   effect: string;
   /** Amount this question settles in the ₦700,500 "unclear" total */
   settles: number;
@@ -135,3 +139,38 @@ export const selfTransfers = rows(/ADELEKE TOBILOBA GRACE/);
 /** Short answer shown under a done item in the rail ("→ Rent"). */
 export const railAnswer = (q: Question, a: string) =>
   q.kind === "passon" ? (a.startsWith("Yes") ? "Passed on" : "Kept separate") : a.replace(" income", "");
+
+import { statement2 } from "./statement2";
+
+/** Second statement: only one new person; everyone else is sorted from saved labels. */
+export const questions2: Question[] = [
+  {
+    id: "ngozi",
+    initials: "NO",
+    tone: "warning",
+    who: "Ngozi Chiamaka Okeke",
+    short: "Ngozi",
+    pattern: "₦75,000 on 24 Dec · first time you’ve sent her money",
+    total: 75000,
+    lines: statement2.filter((r) => /NGOZI CHIAMAKA/.test(r.narration)),
+    kind: "label",
+    ask: "What was this for?",
+    options: ["Gift", "Family support", "Paying someone back", "Paid for something", "Something else…"],
+    remember: true,
+    rememberOff: true,
+    hint: "The narration says “XMAS”, so it may be a Christmas gift. Your call.",
+    effect: "That’s the only question this time. One tap and your Pulse is 100% clear.",
+    settles: 75000,
+    doneTag: (a) => a,
+    doneMeta: "1 payment · ₦75,000",
+  },
+];
+
+/** People sorted from saved labels on the second statement */
+export const remembered = [
+  { id: "chidi", initials: "CE", tone: "pending" as Tone, who: "Chidi Eze Nwankwo", tag: "Rent", meta: "2 payments · ₦90,000" },
+  { id: "bolanle", initials: "BI", tone: "info" as Tone, who: "Bolanle Idowu", tag: "Savings/Thrift", meta: "7 payments · ₦70,000" },
+  { id: "mummy", initials: "FA", tone: "success" as Tone, who: "Folasade Adeleke", tag: "Family support", meta: "2 payments · ₦80,000" },
+  { id: "self", initials: "TA", tone: "neutral" as Tone, who: "Your Kuda account", tag: "Your own money", meta: "3 transfers · left out" },
+  { id: "kemi", initials: "KA", tone: "neutral" as Tone, who: "Kemi Adeyinka", tag: "Side hustle", meta: "2 payments in · ₦45,000" },
+];

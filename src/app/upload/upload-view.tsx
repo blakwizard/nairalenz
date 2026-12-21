@@ -20,6 +20,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { DemoStates, FlowHeader, Page } from "@/components/flow";
 import { Button, ButtonLink, Icon } from "@/components/ui";
+import { statements } from "@/data/statements";
+import { useSession } from "@/lib/session";
 
 export type UploadState = "empty" | "locked" | "payslip" | "scan" | "unsupported" | "toolarge";
 
@@ -38,6 +40,10 @@ const files: Record<Exclude<UploadState, "empty">, { name: string; meta: string 
 
 export function UploadView({ state, own }: { state: UploadState; own: boolean }) {
   const router = useRouter();
+  const session = useSession();
+  const st = statements[session.stmt ?? 1];
+  const returning = session.stmt === 2;
+  const fileMeta = state === "locked" ? { name: st.file, meta: `${st.pages} pages · ${st.size} · PDF` } : null;
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [help, setHelp] = useState(false);
@@ -54,7 +60,9 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
         <div className="w-full max-w-[640px]">
           <h1 className="t-display">Upload your bank statement</h1>
           <p className="t-body mt-2 text-fg-2">
-            PDF, Excel or CSV, straight from your bank app or email. Three months gives the clearest picture.
+            {returning
+              ? "Welcome back, Tobi. Your saved labels sort the people you’ve told us about before."
+              : "PDF, Excel or CSV, straight from your bank app or email. Three months gives the clearest picture."}
           </p>
 
           <div className="mt-7">
@@ -84,7 +92,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
                 </Button>
               </div>
             ) : (
-              <FileCard file={files[state]} border={state === "unsupported" ? "warning" : state === "toolarge" ? "danger" : "none"} onRemove={reset}>
+              <FileCard file={fileMeta ?? files[state]} border={state === "unsupported" ? "warning" : state === "toolarge" ? "danger" : "none"} onRemove={reset}>
                 <Status state={state} />
               </FileCard>
             )}
@@ -165,7 +173,9 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
               <div className="mt-9 flex items-center gap-4 rounded-xl border border-hairline px-5 py-4">
                 <div className="flex-1">
                   <p className="t-body font-medium">Don’t have a statement handy?</p>
-                  <p className="t-small mt-0.5 text-fg-2">Try a sample GTBank statement (Sep–Nov 2026)</p>
+                  <p className="t-small mt-0.5 text-fg-2">
+                    Try a sample GTBank statement ({returning ? "Dec 2026 – Jan 2027" : "Sep–Nov 2026"})
+                  </p>
                 </div>
                 <ButtonLink href="/upload?state=locked" variant="secondary" className="h-10 px-4 t-body">
                   Try a demo statement

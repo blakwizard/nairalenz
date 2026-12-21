@@ -2,6 +2,8 @@
 
 import {
   Alert02Icon,
+  ArrowDown02Icon,
+  ArrowUp02Icon,
   ArrowDataTransferHorizontalIcon,
   ArrowRight02Icon,
   ArrowTurnBackwardIcon,
@@ -30,25 +32,41 @@ const ALL_CLEAR: Session = {
   remember: { chidi: true, bolanle: true, mummy: true, kemi: true },
 };
 
-const periods: { key: Period; label: string }[] = [
-  { key: "all", label: "3 months" },
-  { key: "Sep", label: "Sep" },
-  { key: "Oct", label: "Oct" },
-  { key: "Nov", label: "Nov" },
-];
-const periodText: Record<Period, string> = {
-  all: "1 Sep – 30 Nov 2026",
-  Sep: "1 – 30 Sep 2026",
-  Oct: "1 – 31 Oct 2026",
-  Nov: "1 – 30 Nov 2026",
-};
-const over = (p: Period) => (p === "all" ? "over 3 months" : `in ${p === "Sep" ? "September" : p === "Oct" ? "October" : "November"}`);
+type Tab = Period | "prev";
+const periodsFor = (stmt: 1 | 2): { key: Tab; label: string }[] =>
+  stmt === 1
+    ? [
+        { key: "all", label: "3 months" },
+        { key: "Sep", label: "Sep" },
+        { key: "Oct", label: "Oct" },
+        { key: "Nov", label: "Nov" },
+      ]
+    : [
+        { key: "all", label: "2 months" },
+        { key: "Dec", label: "Dec" },
+        { key: "Jan", label: "Jan" },
+        { key: "prev", label: "Sep – Nov" },
+      ];
+const periodText = (stmt: 1 | 2, p: Period) =>
+  p === "all"
+    ? stmt === 1
+      ? "1 Sep – 30 Nov 2026"
+      : "1 Dec 2026 – 31 Jan 2027"
+    : ({ Sep: "1 – 30 Sep 2026", Oct: "1 – 31 Oct 2026", Nov: "1 – 30 Nov 2026", Dec: "1 – 31 Dec 2026", Jan: "1 – 31 Jan 2027" } as Record<string, string>)[p];
+const fullMonth: Record<string, string> = { Sep: "September", Oct: "October", Nov: "November", Dec: "December", Jan: "January" };
+let monthsInView = 3;
+const over = (p: Period) => (p === "all" ? `over ${monthsInView} months` : `in ${fullMonth[p]}`);
 
 const pct = (v: number) => (v < 0.01 ? `${(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
 
 export function PulseView({ demo, open }: { demo?: string; open?: string }) {
   const session = useSession();
-  const [period, setPeriod] = useState<Period>("all");
+  const [tab, setTab] = useState<Tab>("all");
+  const stmtLoaded = session.stmt ?? 1;
+  const viewStmt: 1 | 2 = tab === "prev" ? 1 : stmtLoaded;
+  const period: Period = tab === "prev" ? "all" : tab;
+  monthsInView = viewStmt === 1 ? 3 : 2;
+  const returning = stmtLoaded === 2;
   const [drill, setDrill] = useState<string | null>(open ?? null);
   const [overlay, setOverlay] = useState<"export" | "save" | null>(null);
 
@@ -59,8 +77,9 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
     if (demo) window.history.replaceState(null, "", "/pulse");
   }, [demo]);
 
-  const p = useMemo(() => buildPulse(session, period), [session, period]);
-  const total = useMemo(() => buildPulse(session, "all"), [session]);
+  const p = useMemo(() => buildPulse(session, period, viewStmt), [session, period, viewStmt]);
+  const total = useMemo(() => buildPulse(session, "all", viewStmt), [session, viewStmt]);
+  const prev = useMemo(() => (returning ? buildPulse(session, "all", 1) : null), [session, returning]);
   const clear = total.unclear === 0;
   const answeredCount = Object.values(session.answers).filter((a) => a && a !== "skip").length;
 
@@ -75,7 +94,16 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
             <Icon icon={Upload04Icon} size={16} className="text-fg" />
             Export
           </Button>
-          {session.savedAs ? (
+          {returning ? (
+            <>
+              <ButtonLink href="/upload" className="h-10 px-4">
+                Upload new statement
+              </ButtonLink>
+              <span className="t-small grid size-9 place-items-center rounded-full bg-subtle" title="Signed in as 0803 ••• 2037">
+                TA
+              </span>
+            </>
+          ) : session.savedAs ? (
             <Button variant="secondary" className="h-10 px-4" onClick={() => setOverlay("save")}>
               <Icon icon={CheckmarkCircle02Icon} size={16} className="text-success" />
               Labels saved
@@ -93,13 +121,16 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="t-display">Your Money Pulse</h1>
-            <p className="t-body mt-1.5 text-fg-2">{periodText[period]} · GTBank ····4417</p>
+            <p className="t-body mt-1.5 text-fg-2">
+              {periodText(viewStmt, period)} · GTBank ····4417
+              {returning ? (viewStmt === 2 ? " · your 2nd statement" : " · your 1st statement") : ""}
+            </p>
           </div>
           <div className="flex items-center gap-4">
             {clear ? (
               <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-success">
                 <Icon icon={CheckmarkCircle02Icon} size={14} className="text-success" />
-                100% clear · every naira explained
+                {returning && viewStmt === 2 ? "100% clear · 16 sorted from your labels" : "100% clear · every naira explained"}
               </span>
             ) : (
               <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-warning">
@@ -108,14 +139,14 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
               </span>
             )}
             <div role="tablist" aria-label="Period" className="flex gap-1">
-              {periods.map((x) => (
+              {periodsFor(stmtLoaded).map((x) => (
                 <button
                   key={x.key}
                   role="tab"
-                  aria-selected={period === x.key}
-                  onClick={() => setPeriod(x.key)}
+                  aria-selected={tab === x.key}
+                  onClick={() => setTab(x.key)}
                   className={`t-small h-8 cursor-pointer rounded-lg px-3 ${
-                    period === x.key ? "bg-surface font-medium shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-fg-2 hover:bg-hairline/60 hover:text-fg"
+                    tab === x.key ? "bg-surface font-medium shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-fg-2 hover:bg-hairline/60 hover:text-fg"
                   }`}
                 >
                   {x.label}
@@ -156,8 +187,14 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
           />
           <Kpi
             label="Left over"
-            value={p.unclear ? "—" : naira(p.leftOver)}
-            sub={p.unclear ? "Shows once everything is clear" : `${Math.round((p.leftOver / p.moneyIn) * 100)}% of what came in`}
+            value={p.unclear ? "—" : p.leftOver < 0 ? `−${naira(-p.leftOver)}` : naira(p.leftOver)}
+            sub={
+              p.unclear
+                ? "Shows once everything is clear"
+                : p.leftOver < 0
+                  ? "You spent more than came in"
+                  : `${Math.round((p.leftOver / p.moneyIn) * 100)}% of what came in`
+            }
             valueCls={!p.unclear && p.leftOver < 0 ? "text-danger" : ""}
             divider
           />
@@ -170,7 +207,9 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         </section>
 
         {/* What stands out */}
-        {clear ? (
+        {clear && viewStmt === 2 ? (
+          <Insight2 session={session} />
+        ) : clear ? (
           <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-6 py-6">
             <div className="flex-1">
               <p className="t-caption text-fg-2 uppercase">What stands out</p>
@@ -203,7 +242,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
           </section>
         )}
 
-        <PaydayCurve period={period} />
+        <PaydayCurve period={period} stmt={viewStmt} />
 
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_460px]">
           {/* Where it went */}
@@ -251,7 +290,9 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
               <p className="t-caption mt-0.5 text-fg-2">
                 {p.people.some((x) => !x.label)
                   ? `${p.people.filter((x) => !x.label).length} not labelled yet`
-                  : "Labelled by you"}
+                  : returning && viewStmt === 2
+                    ? "From your saved labels"
+                    : "Labelled by you"}
               </p>
               <ul className="mt-4 space-y-1">
                 {p.people.map((x) => (
@@ -269,7 +310,10 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
               </ul>
             </section>
 
-            {/* Left out */}
+            {/* Since your last statement (2nd statement) or Left out */}
+            {returning && viewStmt === 2 && period === "all" && prev ? (
+              <SinceLast now={p} prev={prev} />
+            ) : (
             <section className="rounded-xl border border-hairline bg-surface p-6">
               <div className="flex items-center justify-between">
                 <h2 className="t-body font-medium">Left out, and why</h2>
@@ -296,6 +340,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
                 </p>
               )}
             </section>
+            )}
 
             {/* Small charges */}
             <section className="rounded-xl border border-hairline bg-surface p-6">
@@ -334,12 +379,13 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         <DrillDown
           category={drill}
           period={period}
+          stmt={viewStmt}
           onClose={() => setDrill(null)}
           categories={p.categories.map((c) => c.name)}
           onNavigate={setDrill}
         />
       )}
-      {overlay === "export" && <ExportModal onClose={() => setOverlay(null)} />}
+      {overlay === "export" && <ExportModal onClose={() => setOverlay(null)} stmt={viewStmt} />}
       {overlay === "save" && <SaveFlow onClose={() => setOverlay(null)} />}
 
       <DemoStates
@@ -426,8 +472,8 @@ const H = 230;
 const PAD = { l: 70, r: 10, t: 16, b: 30 };
 const Y_MAX = 600000;
 
-function PaydayCurve({ period }: { period: Period }) {
-  const c = useMemo(() => curve(period), [period]);
+function PaydayCurve({ period, stmt }: { period: Period; stmt: 1 | 2 }) {
+  const c = useMemo(() => curve(period, stmt), [period, stmt]);
   const [hover, setHover] = useState<{ x: number; y: number; b: number; t: number } | null>(null);
   const t0 = c.points[0].t;
   const t1 = c.points[c.points.length - 1].t + 86400000;
@@ -439,7 +485,25 @@ function PaydayCurve({ period }: { period: Period }) {
   d += ` H ${x(t1)}`;
 
   const fmtDay = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  const ticks = period === "all" ? ["1 Sep", "1 Oct", "1 Nov", "30 Nov"] : [fmtDay(t0 + 1), "", "", fmtDay(t1 - 86400000)];
+  const D = (s: string) => new Date(s).getTime();
+  const ticks: { label: string; t: number }[] =
+    period !== "all"
+      ? [
+          { label: fmtDay(t0 + 1), t: t0 },
+          { label: fmtDay(t1 - 86400000), t: t1 },
+        ]
+      : stmt === 1
+        ? [
+            { label: "1 Sep", t: t0 },
+            { label: "1 Oct", t: D("2026-10-01") },
+            { label: "1 Nov", t: D("2026-11-01") },
+            { label: "30 Nov", t: t1 },
+          ]
+        : [
+            { label: "1 Dec", t: t0 },
+            { label: "1 Jan", t: D("2027-01-01") },
+            { label: "31 Jan", t: t1 },
+          ];
 
   function onMove(e: React.MouseEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -455,7 +519,9 @@ function PaydayCurve({ period }: { period: Period }) {
     <section className="mt-6 rounded-xl border border-hairline bg-surface p-6">
       <h2 className="t-body font-medium">Your payday curve</h2>
       <p className="t-caption mt-0.5 text-fg-2">
-        About 40% of each salary is gone within 10 days of payday. Your balance is lowest just before the 25th.
+        {stmt === 2
+          ? `December’s spending left January tight: your balance fell to ${naira(c.low.b)} two days before payday.`
+          : "About 40% of each salary is gone within 10 days of payday. Your balance is lowest just before the 25th."}
       </p>
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -508,20 +574,78 @@ function PaydayCurve({ period }: { period: Period }) {
             </g>
           </g>
         )}
-        {ticks.map((t, i) =>
-          t ? (
-            <text
-              key={i}
-              x={PAD.l + (i / 3) * (W - PAD.l - PAD.r)}
-              y={H - 6}
-              textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"}
-              className="fill-[var(--text-secondary)] text-[13px]"
-            >
-              {t}
-            </text>
-          ) : null,
-        )}
+        {ticks.map((t, i) => (
+          <text
+            key={i}
+            x={x(t.t)}
+            y={H - 6}
+            textAnchor={i === 0 ? "start" : i === ticks.length - 1 ? "end" : "middle"}
+            className="fill-[var(--text-secondary)] text-[13px]"
+          >
+            {t.label}
+          </text>
+        ))}
       </svg>
+    </section>
+  );
+}
+
+function Insight2({ session }: { session: Session }) {
+  const dec = buildPulse(session, "Dec", 2);
+  const jan = buildPulse(session, "Jan", 2);
+  const cat = (p: ReturnType<typeof buildPulse>, n: string) => p.categories.find((c) => c.name === n)?.value ?? 0;
+  const mumExtra = cat(dec, "Family support") - 30000;
+  return (
+    <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-6 py-6">
+      <div className="flex-1">
+        <p className="t-caption text-fg-2 uppercase">What stands out</p>
+        <p className="t-heading mt-2">December cost {naira(dec.moneyOut)}, your most expensive month so far.</p>
+        <p className="t-small mt-2 max-w-[680px] text-fg-2">
+          Travel ({naira(cat(dec, "Travel"))}), gifts ({naira(cat(dec, "Gifts"))}) and an extra {naira(mumExtra)} to your mum.
+          January was back to normal at {naira(jan.moneyOut)}.
+        </p>
+      </div>
+      <Image src="/insight.png" alt="" width={203} height={96} className="hidden md:block" />
+    </section>
+  );
+}
+
+function SinceLast({ now, prev }: { now: ReturnType<typeof buildPulse>; prev: ReturnType<typeof buildPulse> }) {
+  const cat = (p: ReturnType<typeof buildPulse>, n: string) => p.categories.find((c) => c.name === n)?.value ?? 0;
+  const pctCh = (a: number, b: number) => Math.round(((b - a) / a) * 100);
+  const rows = [
+    { label: "Money out, per month", a: prev.moneyOut / 3, b: now.moneyOut / 2, kind: "pct" as const, bad: true },
+    { label: "Food delivery, per month", a: cat(prev, "Food delivery") / 3, b: cat(now, "Food delivery") / 2, kind: "pct" as const, bad: true },
+    { label: "Gifts", a: cat(prev, "Gifts"), b: cat(now, "Gifts"), kind: "abs" as const, bad: true },
+    { label: "Small charges, per month", a: Math.floor(prev.charges.total / 3), b: Math.floor(now.charges.total / 2), kind: "pct" as const, bad: false },
+  ];
+  return (
+    <section className="rounded-xl border border-hairline bg-surface p-6">
+      <div className="flex items-baseline justify-between">
+        <h2 className="t-body font-medium">Since your last statement</h2>
+        <span className="t-caption text-fg-2">vs Sep – Nov</span>
+      </div>
+      <ul className="mt-3 space-y-1">
+        {rows.map((r) => {
+          const up = r.b > r.a;
+          const change = r.kind === "pct" ? `${up ? "+" : ""}${pctCh(r.a, r.b)}%` : `${up ? "+" : "−"}${naira(Math.abs(r.b - r.a))}`;
+          const big = r.bad && up && (r.kind === "abs" || pctCh(r.a, r.b) >= 10);
+          return (
+            <li key={r.label} className="flex items-center gap-3 py-2">
+              <span className="grid size-8 place-items-center rounded-full bg-subtle">
+                <Icon icon={up ? ArrowUp02Icon : ArrowDown02Icon} size={16} className={big ? "text-danger" : "text-fg-2"} />
+              </span>
+              <div className="flex-1">
+                <p className="t-small font-medium">{r.label}</p>
+                <p className="t-caption text-fg-2 tnum">
+                  {naira(Math.round(r.a))} → {naira(Math.round(r.b))}
+                </p>
+              </div>
+              <span className={`t-small font-medium tnum ${big ? "text-danger" : "text-fg-2"}`}>{change}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

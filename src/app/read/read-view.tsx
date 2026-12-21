@@ -14,8 +14,9 @@ import { useEffect, useMemo, useState } from "react";
 import { DemoStates, FlowHeader, Page } from "@/components/flow";
 import { ButtonLink, Icon } from "@/components/ui";
 import { statement1 } from "@/data/statement1";
+import { statements } from "@/data/statements";
+import { useSession } from "@/lib/session";
 
-const TOTAL = statement1.length; // 151
 const pickFirst = (re: RegExp) => statement1.find((r) => re.test(r.narration))!;
 const showcase = [
   /PAYSTACK\*CHOWDECK/,
@@ -25,7 +26,6 @@ const showcase = [
   /CHIDI EZE/,
   /IKEDC PREPAID/,
 ].map(pickFirst);
-const FILE = "GTBank_Statement_Sep-Nov_2026.pdf";
 
 // Timeline in ms. The real read takes about a minute; the demo runs it in ~8s.
 const T = { open: 700, found: 1400, balances: 2300, namesEnd: 6300, sorted: 7100, deleted: 7900 };
@@ -54,6 +54,11 @@ function useClock(run: boolean) {
 
 export function ReadView({ stopped }: { stopped: boolean }) {
   const t = useClock(!stopped);
+  const stmt = useSession().stmt ?? 1;
+  const st = statements[stmt];
+  const data = st.rows;
+  const TOTAL = data.length;
+  const FILE = st.file;
   const lines = stopped
     ? 96
     : t < T.balances
@@ -67,7 +72,7 @@ export function ReadView({ stopped }: { stopped: boolean }) {
   );
 
   type S = "done" | "active" | "todo" | "failed" | "skipped";
-  const st = (start: number, end: number): S => (t >= end ? "done" : t >= start ? "active" : "todo");
+  const stp = (start: number, end: number): S => (t >= end ? "done" : t >= start ? "active" : "todo");
   const steps: { title: string; sub: string; s: S }[] = stopped
     ? [
         { title: "Opened your PDF", sub: "6 pages", s: "done" },
@@ -78,16 +83,20 @@ export function ReadView({ stopped }: { stopped: boolean }) {
         { title: "Deleted your statement", sub: `Done at ${deletedAt} · nothing kept`, s: "done" },
       ]
     : [
-        { title: "Opened your PDF", sub: "6 pages", s: st(0, T.open) },
-        { title: t >= T.found ? "Found 151 transactions" : "Finding transactions", sub: t >= T.found ? "1 Sep – 30 Nov 2026" : "Reading pages", s: st(T.open, T.found) },
-        { title: "Checked the balances", sub: "Opening to closing, every naira", s: st(T.found, T.balances) },
-        { title: "Cleaned up names", sub: `${lines} of ${TOTAL}`, s: st(T.balances, T.namesEnd) },
-        { title: "Sorted into categories", sub: t >= T.sorted ? "125 sorted · 26 need a quick answer" : "Waiting", s: st(T.namesEnd, T.sorted) },
-        { title: "Deleted your statement", sub: t >= T.deleted ? `Statement deleted · ${deletedAt}` : "Waiting", s: st(T.sorted, T.deleted) },
+        { title: "Opened your PDF", sub: `${st.pages} pages`, s: stp(0, T.open) },
+        { title: t >= T.found ? `Found ${TOTAL} transactions` : "Finding transactions", sub: t >= T.found ? st.range : "Reading pages", s: stp(T.open, T.found) },
+        { title: "Checked the balances", sub: "Opening to closing, every naira", s: stp(T.found, T.balances) },
+        { title: "Cleaned up names", sub: `${lines} of ${TOTAL}`, s: stp(T.balances, T.namesEnd) },
+        {
+          title: "Sorted into categories",
+          sub: t >= T.sorted ? (stmt === 2 ? "103 sorted, 16 from your labels · 1 needs a quick answer" : "125 sorted · 26 need a quick answer") : "Waiting",
+          s: stp(T.namesEnd, T.sorted),
+        },
+        { title: "Deleted your statement", sub: t >= T.deleted ? `Statement deleted · ${deletedAt}` : "Waiting", s: stp(T.sorted, T.deleted) },
       ];
 
   // The six most recent lines read; when done, the six examples from the design.
-  const shown = done ? showcase : lines === 0 ? [] : statement1.slice(Math.max(0, lines - 6), lines);
+  const shown = done ? (stmt === 1 ? showcase : data.slice(0, 6)) : lines === 0 ? [] : data.slice(Math.max(0, lines - 6), lines);
 
   return (
     <Page>
@@ -154,7 +163,7 @@ export function ReadView({ stopped }: { stopped: boolean }) {
               ))}
             </ol>
 
-            {stopped ? <WhyStopped /> : <Feed rows={shown} lines={lines} done={done} />}
+            {stopped ? <WhyStopped /> : <Feed rows={shown} lines={lines} done={done} total={TOTAL} />}
           </div>
 
           <div className="mt-6 flex items-center gap-4">
@@ -204,7 +213,7 @@ function StepMark({ s, green }: { s: "done" | "active" | "todo" | "failed" | "sk
   return <span className="mt-0.5 size-[18px] shrink-0 rounded-full border-[1.5px] border-strong" />;
 }
 
-function Feed({ rows, lines, done }: { rows: typeof statement1; lines: number; done: boolean }) {
+function Feed({ rows, lines, done, total: TOTAL }: { rows: typeof statement1; lines: number; done: boolean; total: number }) {
   return (
     <div className="self-start rounded-2xl bg-subtle p-4">
       <div className="flex items-center gap-4 px-1 pb-3">

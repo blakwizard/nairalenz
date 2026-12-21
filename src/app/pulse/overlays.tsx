@@ -19,7 +19,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { naira } from "@/components/flow";
 import { Button, Icon } from "@/components/ui";
-import { statement1 } from "@/data/statement1";
+import { statements } from "@/data/statements";
 import type { Row } from "@/data/types";
 import { buildPulse, catColor, classify, monthOf, rowKey, rowsIn, UNCLEAR, type Period } from "@/lib/pulse";
 import { setSession, useSession } from "@/lib/session";
@@ -85,9 +85,10 @@ const CloseBtn = ({ onClick }: { onClick: () => void }) => (
 
 /* ---------- Drill-down (8a → 8b) ---------- */
 
-const monthName: Record<string, string> = { Sep: "September", Oct: "October", Nov: "November" };
+const monthName: Record<string, string> = { Sep: "September", Oct: "October", Nov: "November", Dec: "December", Jan: "January" };
 const day = (d: string) => `${d.slice(0, 2).replace(/^0/, "")} ${d.slice(3, 6)}`;
-const periodLabel = (p: Period) => (p === "all" ? "Sep – Nov 2026" : `${monthName[p]} 2026`);
+const periodLabel = (p: Period, stmt: 1 | 2 = 1) =>
+  p === "all" ? (stmt === 1 ? "Sep – Nov 2026" : "Dec 2026 – Jan 2027") : `${monthName[p]} ${p === "Jan" ? 2027 : 2026}`;
 
 export function DrillDown({
   category,
@@ -95,7 +96,9 @@ export function DrillDown({
   onClose,
   categories = [],
   onNavigate,
+  stmt = 1,
 }: {
+  stmt?: 1 | 2;
   category: string;
   period: Period;
   onClose: () => void;
@@ -105,10 +108,11 @@ export function DrillDown({
 }) {
   const session = useSession();
   const [open, setOpen] = useState<Row | null>(null);
-  const rows = useMemo(() => rowsIn(category, session, period), [category, session, period]);
-  const p = useMemo(() => buildPulse(session, period), [session, period]);
+  const rows = useMemo(() => rowsIn(category, session, period, stmt), [category, session, period, stmt]);
+  const p = useMemo(() => buildPulse(session, period, stmt), [session, period, stmt]);
   const total = rows.reduce((a, r) => a + r.debit, 0);
-  const months = ["Sep", "Oct", "Nov"].map((m) => ({ m, v: rowsIn(category, session, "all").filter((r) => monthOf(r) === m).reduce((a, r) => a + r.debit, 0) }));
+  const monthKeys = stmt === 1 ? ["Sep", "Oct", "Nov"] : ["Dec", "Jan"];
+  const months = monthKeys.map((m) => ({ m, v: rowsIn(category, session, "all", stmt).filter((r) => monthOf(r) === m).reduce((a, r) => a + r.debit, 0) }));
   const maxM = Math.max(...months.map((x) => x.v), 1);
   const color = category === UNCLEAR ? "var(--warning-solid)" : (catColor[category] ?? "var(--text-tertiary)");
   const chowdeck = rows.some((r) => r.name === "Chowdeck");
@@ -125,7 +129,7 @@ export function DrillDown({
     if (!rows.length && !open) onClose();
   }, [rows.length, open, onClose]);
 
-  if (open) return <TxnDetail row={open} back={() => setOpen(null)} onClose={onClose} category={category} />;
+  if (open) return <TxnDetail row={open} back={() => setOpen(null)} onClose={onClose} category={category} stmt={stmt} />;
 
   return (
     <Sheet onClose={onClose} label={category}>
@@ -133,7 +137,7 @@ export function DrillDown({
         <div className="flex-1">
           <h2 className="t-heading" aria-live="polite">{category}</h2>
           <p className="t-small text-fg-2">
-            {rows.length} payment{rows.length === 1 ? "" : "s"} · {periodLabel(period)}
+            {rows.length} payment{rows.length === 1 ? "" : "s"} · {periodLabel(period, stmt)}
           </p>
         </div>
         {onNavigate && categories.length > 1 && (
@@ -166,7 +170,7 @@ export function DrillDown({
             <p className="t-display tnum">{naira(total)}</p>
             <p className="t-caption mt-1 text-fg-2">
               {Math.round((total / (p.moneyOut || 1)) * 100)}% of your money out
-              {period === "all" ? ` · about ${naira(Math.round(total / 3 / 100) * 100)} a month` : ""}
+              {period === "all" ? ` · about ${naira(Math.round(total / monthKeys.length / 100) * 100)} a month` : ""}
             </p>
           </div>
           <div className="flex items-end gap-2" aria-label="By month">
@@ -193,7 +197,7 @@ export function DrillDown({
           </div>
         )}
 
-        {["Nov", "Oct", "Sep"].map((m) => {
+        {[...monthKeys].reverse().map((m) => {
           const list = rows.filter((r) => monthOf(r) === m);
           if (!list.length) return null;
           return (
@@ -238,9 +242,9 @@ const why: Record<string, (n: string, count: number) => string> = {
   "Cash withdrawals (POS)": () => "Cash taken out at a POS agent.",
 };
 
-function TxnDetail({ row, back, onClose, category }: { row: Row; back: () => void; onClose: () => void; category: string }) {
+function TxnDetail({ row, back, onClose, category, stmt }: { row: Row; back: () => void; onClose: () => void; category: string; stmt: 1 | 2 }) {
   const session = useSession();
-  const same = statement1.filter((r) => r.name === row.name && r.debit > 0);
+  const same = statements[stmt].rows.filter((r) => r.name === row.name && r.debit > 0);
   const sameTotal = same.reduce((a, r) => a + r.debit, 0);
   const [all, setAll] = useState(same.length > 1);
   const [menu, setMenu] = useState(false);
@@ -284,7 +288,7 @@ function TxnDetail({ row, back, onClose, category }: { row: Row; back: () => voi
       <div className="flex-1 overflow-y-auto px-7 py-7">
         <h2 className="t-title">{row.name}</h2>
         <p className="t-body mt-1 text-fg-2">
-          {naira(row.debit)} · {day(row.date)} 2026 · {/POS|WEB/.test(row.narration) ? "card payment" : "transfer"}
+          {naira(row.debit)} · {day(row.date)} {row.date.slice(-4)} · {/POS|WEB/.test(row.narration) ? "card payment" : "transfer"}
         </p>
 
         <div className="mt-6 rounded-xl border border-dashed border-strong px-4 py-3.5">
@@ -377,12 +381,14 @@ function TxnDetail({ row, back, onClose, category }: { row: Row; back: () => voi
 
 /* ---------- Export (9) ---------- */
 
-export function ExportModal({ onClose }: { onClose: () => void }) {
+export function ExportModal({ onClose, stmt = 1 }: { onClose: () => void; stmt?: 1 | 2 }) {
   const session = useSession();
+  const statement1 = statements[stmt].rows;
+  const range = stmt === 1 ? "Sep–Nov 2026" : "Dec 2026–Jan 2027";
   const [format, setFormat] = useState<"pdf" | "csv">("pdf");
   const [hide, setHide] = useState(true);
   const [raw, setRaw] = useState(false);
-  const p = buildPulse(session, "all");
+  const p = buildPulse(session, "all", stmt);
   const acct = hide ? "····4417" : "0123454417";
   const k = (n: number) => (n >= 1e6 ? `₦${(n / 1e6).toFixed(2)}m` : `₦${Math.round(n / 1000)}k`);
 
@@ -390,7 +396,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
     const c = classify(r, session);
     const cat = c.type === "leftout" ? `Left out (${c.reason})` : c.category;
     const d = r.date.split("-");
-    const iso = `2026-${{ Sep: "09", Oct: "10", Nov: "11" }[d[1]]}-${d[0]}`;
+    const iso = `${d[2]}-${({ Sep: "09", Oct: "10", Nov: "11", Dec: "12", Jan: "01" } as Record<string, string>)[d[1]]}-${d[0]}`;
     const amt = r.credit ? r.credit : -r.debit;
     return [iso, r.name, cat, amt, ...(raw ? [r.narration] : [])];
   });
@@ -400,15 +406,15 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
       const head = ["date", "name", "category", "amount", ...(raw ? ["statement_line"] : [])];
       const body = [head, ...csvRows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
       const url = URL.createObjectURL(new Blob([body], { type: "text/csv" }));
-      const a = Object.assign(document.createElement("a"), { href: url, download: "NairaLenz Sep-Nov 2026.csv" });
+      const a = Object.assign(document.createElement("a"), { href: url, download: `NairaLenz ${range}.csv` });
       a.click();
       URL.revokeObjectURL(url);
     } else {
-      window.open(`/pulse/summary?hide=${hide ? 1 : 0}`, "_blank");
+      window.open(`/pulse/summary?hide=${hide ? 1 : 0}&s=${stmt}`, "_blank");
     }
   }
 
-  const share = `My Money Pulse, Sep–Nov 2026 (${acct}): ${naira(p.moneyIn)} in, ${naira(p.moneyOut)} out, ${naira(p.leftOver)} left over. Made with NairaLenz.`;
+  const share = `My Money Pulse, ${range} (${acct}): ${naira(p.moneyIn)} in, ${naira(p.moneyOut)} out, ${naira(p.leftOver)} left over. Made with NairaLenz.`;
 
   return (
     <Modal onClose={onClose} label="Export your Money Pulse" width={720}>
@@ -423,7 +429,7 @@ export function ExportModal({ onClose }: { onClose: () => void }) {
       <div className="mt-7 grid grid-cols-2 gap-4">
         <FormatCard selected={format === "pdf"} onClick={() => setFormat("pdf")} title="One-page summary" sub="PDF · the four numbers, where it went, people, small charges">
           <div className="h-full rounded-md bg-surface p-4">
-            <p className="t-small font-medium">Money Pulse · Sep–Nov 2026</p>
+            <p className="t-small font-medium">Money Pulse · {range}</p>
             <p className="t-caption mt-1 text-fg-2 tnum">
               {k(p.moneyIn)} in &nbsp; {k(p.moneyOut)} out &nbsp; {k(p.leftOver)} left
             </p>
@@ -607,7 +613,19 @@ function KeepPanel() {
   );
 }
 
-function CodeStep({ masked, onBack, onOk }: { masked: string; onBack: () => void; onOk: () => void }) {
+export function CodeStep({
+  masked,
+  onBack,
+  onOk,
+  sub,
+  footer = ["Your labels stay in this tab until the code goes through.", "Your labels are safe in this tab while you try again."],
+}: {
+  masked: string;
+  onBack: () => void;
+  onOk: () => void;
+  sub?: string;
+  footer?: [string, string] | null;
+}) {
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [wrong, setWrong] = useState(false);
   const [tries, setTries] = useState(3);
@@ -658,7 +676,7 @@ function CodeStep({ masked, onBack, onOk }: { masked: string; onBack: () => void
         <Icon icon={Message01Icon} size={24} className="text-fg" />
       </span>
       <h2 className="t-title mt-6">Check your phone</h2>
-      <p className="t-body mt-2 text-fg-2">We sent a 6-digit code to {masked}. Your answers save as soon as the last digit is in.</p>
+      <p className="t-body mt-2 text-fg-2">{sub ?? `We sent a 6-digit code to ${masked}. Your answers save as soon as the last digit is in.`}</p>
       <div className="mt-7 text-left">
         <p className="t-small font-medium">Enter the code</p>
         <div className="mt-2 grid grid-cols-6 gap-2.5">
@@ -708,9 +726,7 @@ function CodeStep({ masked, onBack, onOk }: { masked: string; onBack: () => void
       <button onClick={onBack} className="t-body mt-6 cursor-pointer text-fg-2 hover:text-fg">
         Back
       </button>
-      <p className="t-caption mt-6 text-fg-2">
-        {wrong ? "Your labels are safe in this tab while you try again." : "Your labels stay in this tab until the code goes through."}
-      </p>
+      {footer && <p className="t-caption mt-6 text-fg-2">{wrong ? footer[1] : footer[0]}</p>}
     </div>
   );
 }

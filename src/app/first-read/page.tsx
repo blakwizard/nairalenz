@@ -2,6 +2,7 @@
 
 import { ArrowRight02Icon, CheckmarkCircle02Icon, RefreshIcon } from "@hugeicons/core-free-icons";
 import { useEffect } from "react";
+import { ReturningFirstRead } from "./returning";
 import { Avatar } from "@/components/avatar";
 import { DemoStates, FlowHeader, Page, naira } from "@/components/flow";
 import { Button, ButtonLink, Icon } from "@/components/ui";
@@ -11,6 +12,16 @@ import { resetSession, setSession, useSession } from "@/lib/session";
 const selfTotal = selfTransfers.reduce((s, r) => s + r.debit, 0); // ₦180,000
 
 export default function FirstRead() {
+  const session = useSession();
+  return (
+    <>
+      <ResetOnQuery />
+      {session.stmt === 2 ? <ReturningFirstRead /> : <FirstTimeRead />}
+    </>
+  );
+}
+
+function FirstTimeRead() {
   const session = useSession();
   const answered = Object.keys(session.answers).length;
 
@@ -114,7 +125,6 @@ export default function FirstRead() {
         current="fresh"
         states={[{ key: "reset", label: "Reset answers (start over)", href: "/first-read?reset=1" }]}
       />
-      <ResetOnQuery />
     </Page>
   );
 }

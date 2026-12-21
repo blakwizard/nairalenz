@@ -18,11 +18,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DemoStates, FlowHeader, Page } from "@/components/flow";
 import { Button, Icon } from "@/components/ui";
+import { statements } from "@/data/statements";
+import { useSession } from "@/lib/session";
 
 const DEMO_PASSWORD = "4417";
 
 export default function Unlock() {
   const router = useRouter();
+  const st = statements[useSession().stmt ?? 1];
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const [state, setState] = useState<"enter" | "wrong" | "unlocked">("enter");
@@ -31,13 +34,13 @@ export default function Unlock() {
   // Once unlocked, count through the 6 pages, then hand over to Reading.
   useEffect(() => {
     if (state !== "unlocked") return;
-    if (page < 6) {
+    if (page < st.pages) {
       const t = setTimeout(() => setPage((p) => p + 1), 320);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => router.push("/read"), 450);
     return () => clearTimeout(t);
-  }, [state, page, router]);
+  }, [state, page, router, st.pages]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -66,7 +69,7 @@ export default function Unlock() {
           </p>
           <span className="t-caption mt-5 inline-flex items-center gap-2 rounded-full bg-subtle px-3 py-1.5">
             <Icon icon={File01Icon} size={14} className="text-fg" />
-            GTBank_Statement_Sep-Nov_2026.pdf · 6 pages
+            {st.file} · {st.pages} pages
           </span>
 
           <div className="mt-6 text-left">
@@ -122,11 +125,11 @@ export default function Unlock() {
               <div className="h-[3px] overflow-hidden rounded-full bg-subtle">
                 <div
                 className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
-                style={{ width: `${(page / 6) * 100}%` }}
+                style={{ width: `${(page / st.pages) * 100}%` }}
               />
               </div>
               <p className="t-caption mt-2 tnum text-fg-2" aria-live="polite">
-                {page < 6 ? `Reading page ${page} of 6` : "All 6 pages open"}
+                {page < st.pages ? `Reading page ${page} of ${st.pages}` : `All ${st.pages} pages open`}
               </p>
             </div>
           ) : (

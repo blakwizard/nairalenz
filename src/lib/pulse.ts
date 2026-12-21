@@ -1,4 +1,5 @@
 import { statement1 } from "@/data/statement1";
+import { statements, type StatementId } from "@/data/statements";
 import type { Row } from "@/data/types";
 import type { Session } from "./session";
 
@@ -7,7 +8,9 @@ import type { Session } from "./session";
  * Nothing is typed in: every number on the page comes from here.
  */
 
-export type Period = "all" | "Sep" | "Oct" | "Nov";
+const naira0 = (n: number) => "₦" + n.toLocaleString("en-NG");
+
+export type Period = "all" | "Sep" | "Oct" | "Nov" | "Dec" | "Jan";
 export const UNCLEAR = "Unclear";
 
 /** Category colours: only the six biggest get a hue, the rest are grey. */
@@ -23,6 +26,7 @@ export const catColor: Record<string, string> = {
 const tagToCategory: Record<string, string> = {
   Food: "Food delivery",
   Savings: "Savings & thrift",
+  "Savings/Thrift": "Savings & thrift",
   "Cash (POS)": "Cash withdrawals (POS)",
 };
 
@@ -45,6 +49,7 @@ function personOf(r: Row): string | null {
   if (/FOLASADE/.test(n)) return "mummy";
   if (/EMEKA CHUKWUDI|SAMUEL ADEWALE/.test(n)) return "emeka";
   if (/KEMI ADEYINKA|IBUKUN OLA/.test(n)) return "kemi";
+  if (/NGOZI CHIAMAKA/.test(n)) return "ngozi";
   return null;
 }
 
@@ -54,7 +59,7 @@ export function classify(r: Row, s: Session): Kind {
   if (o === "__leftout") return { type: "leftout", reason: "manual" };
   if (o) return { type: dir, category: o };
   if (r.tag === "Reversed") return { type: "leftout", reason: "reversed" };
-  if (r.tag === "Own account") {
+  if (r.tag === "Own account" || r.tag === "Self-transfer") {
     if (s.self === "mine") return { type: "leftout", reason: "self" };
     if (s.self === "someone") return { type: "out", category: "Transfers to people" };
     return { type: "out", category: UNCLEAR };
@@ -68,17 +73,20 @@ export function classify(r: Row, s: Session): Kind {
         ? { type: "leftout", reason: "passon" }
         : { type: dir, category: dir === "in" ? "Other income" : "Transfers to people" };
     if (p === "kemi") return { type: "in", category: a === "Side hustle income" ? "Side income" : "Other income" };
+    if (p === "ngozi") return { type: "out", category: a === "Gift" ? "Gifts" : (answerToCategory[a] ?? "Other") };
     return { type: "out", category: answerToCategory[a] ?? "Other" };
   }
   if (r.tag === "Salary") return { type: "in", category: "Salary" };
+  if (r.tag === "Side hustle") return { type: "in", category: "Side income" };
   return { type: dir, category: tagToCategory[r.tag] ?? r.tag };
 }
 
 const month = (r: Row) => r.date.slice(3, 6);
 
-export function buildPulse(s: Session, period: Period) {
-  const rows = statement1.filter((r) => period === "all" || month(r) === period);
-  const months = period === "all" ? 3 : 1;
+export function buildPulse(s: Session, period: Period, stmt: StatementId = 1) {
+  const all = statements[stmt].rows;
+  const rows = all.filter((r) => period === "all" || month(r) === period);
+  const months = period === "all" ? (stmt === 1 ? 3 : 2) : 1;
 
   const out = new Map<string, number>();
   const inc = new Map<string, number>();
@@ -90,7 +98,7 @@ export function buildPulse(s: Session, period: Period) {
     if (k.type === "leftout") {
       if (k.reason === "self") {
         leftOut.self += r.debit;
-        leftOut.selfN++;
+        if (r.debit) leftOut.selfN++;
       } else if (k.reason === "passon") leftOut.passon += r.debit; // count the money once (the outgoing leg)
       else if (k.reason === "manual") {
         leftOut.manual += r.debit || r.credit;
@@ -135,7 +143,20 @@ export function buildPulse(s: Session, period: Period) {
   const people = [
     { id: "chidi", initials: "CE", tone: "pending" as const, name: "Chidi Eze Nwankwo", label: label("chidi", ""), freq: "every 3rd", total: personTotal(/CHIDI EZE/) },
     { id: "bolanle", initials: "BI", tone: "info" as const, name: "Bolanle Idowu", label: label("bolanle", ""), freq: "every week", total: personTotal(/BOLANLE/) },
-    { id: "mummy", initials: "FA", tone: "success" as const, name: "Folasade Adeleke", label: label("mummy", ""), freq: "monthly", total: personTotal(/FOLASADE/) },
+    {
+      id: "mummy",
+      initials: "FA",
+      tone: "success" as const,
+      name: "Folasade Adeleke",
+      label: label("mummy", ""),
+      // Call out a month that was above her usual ₦30,000
+      freq: (() => {
+        const big = rows.find((r) => /FOLASADE/.test(r.narration) && r.debit > 30000);
+        return big && period === "all" ? `${naira0(big.debit)} in ${big.date.slice(3, 6)}` : "monthly";
+      })(),
+      total: personTotal(/FOLASADE/),
+    },
+    { id: "ngozi", initials: "NO", tone: "warning" as const, name: "Ngozi Chiamaka Okeke", label: label("ngozi", ""), freq: "new this time", total: personTotal(/NGOZI CHIAMAKA/) },
     {
       id: "kunle",
       initials: "KB",
@@ -176,7 +197,8 @@ export function buildPulse(s: Session, period: Period) {
 }
 
 /** Running balance by day for the payday curve. */
-export function curve(period: Period) {
+export function curve(period: Period, stmt: StatementId = 1) {
+  const statement1 = statements[stmt].rows;
   const rows = statement1.filter((r) => period === "all" || month(r) === period);
   const toDate = (d: string) => new Date(d.replace(/-/g, " "));
   const first = statement1[0];
@@ -194,8 +216,8 @@ export function curve(period: Period) {
 }
 
 /** All outgoing rows in a category for a period, newest first — for the drill-down. */
-export function rowsIn(category: string, s: Session, period: Period) {
-  return statement1
+export function rowsIn(category: string, s: Session, period: Period, stmt: StatementId = 1) {
+  return statements[stmt].rows
     .filter((r) => (period === "all" || month(r) === period) && r.debit > 0)
     .filter((r) => {
       const k = classify(r, s);

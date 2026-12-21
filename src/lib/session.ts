@@ -17,6 +17,8 @@ export type Session = {
   overrides?: { rows?: Record<string, string>; names?: Record<string, string> };
   /** Set once labels are saved with a one-time code */
   savedAs?: string;
+  /** Which sample statement is loaded: 1 = Sep–Nov (first time), 2 = Dec–Jan (returning) */
+  stmt?: 1 | 2;
 };
 
 const KEY = "nlz-session";

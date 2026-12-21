@@ -12,6 +12,8 @@ import {
 import { DemoStates, FlowHeader, Page, naira } from "@/components/flow";
 import { ButtonLink, Icon } from "@/components/ui";
 import { statement1 as rows } from "@/data/statement1";
+import { statements } from "@/data/statements";
+import { useSession } from "@/lib/session";
 
 export type CheckState = "passed" | "failed" | "incomplete";
 
@@ -50,7 +52,21 @@ const copy = {
 };
 
 export function CheckView({ state }: { state: CheckState }) {
-  const d = data[state];
+  const stmt = useSession().stmt ?? 1;
+  const st = statements[stmt];
+  const live = (() => {
+    const rs = st.rows;
+    const op = rs[0].balance + rs[0].debit - rs[0].credit;
+    const i = rs.reduce((a, r) => a + r.credit, 0);
+    const o = rs.reduce((a, r) => a + r.debit, 0);
+    return { op, i, o, inN: rs.filter((r) => r.credit).length, outN: rs.filter((r) => r.debit).length, close: rs[rs.length - 1].balance };
+  })();
+  const opening = live.op;
+  const closingStatement = live.close;
+  const d =
+    stmt === 2 && state === "passed"
+      ? { inN: live.inN, inV: live.i, outN: live.outN, outV: live.o, sum: r2(live.op + live.i - live.o) as number | null }
+      : data[state];
   const c = copy[state];
   const diff = d.sum === null ? null : r2(d.sum - closingStatement);
   const pillCls = {
@@ -73,12 +89,12 @@ export function CheckView({ state }: { state: CheckState }) {
           <p className="t-body mt-2 text-fg-2">{c.body}</p>
 
           <div className="mt-7 overflow-hidden rounded-2xl border border-hairline bg-surface">
-            <Row label="Opening balance" sub="1 Sep 2026" value={naira(opening, 2)} />
+            <Row label="Opening balance" sub={st.opening} value={naira(opening, 2)} />
             <Row label="Money in" sub={`${d.inN} credits`} value={naira(d.inV, 2)} icon="in" />
             <Row label="Money out" sub={`${d.outN} debits`} value={naira(d.outV, 2)} icon="out" />
             <div className="border-t border-hairline" />
             <Row label="Closing balance, our sum" value={d.sum === null ? "—" : naira(d.sum, 2)} strong valueCls={state === "failed" ? "text-danger" : ""} />
-            <Row label="Closing balance on your statement" sub="30 Nov 2026" value={naira(closingStatement, 2)} strong tint />
+            <Row label="Closing balance on your statement" sub={st.closing} value={naira(closingStatement, 2)} strong tint />
             <div
               className={`flex items-center justify-between px-5 py-4 ${
                 state === "passed" ? "bg-success-bg text-success" : state === "failed" ? "bg-danger-bg text-danger" : "bg-warning-bg text-warning"

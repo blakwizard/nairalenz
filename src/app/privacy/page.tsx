@@ -7,7 +7,8 @@ import {
   Shield01Icon,
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { resetSession, useSession } from "@/lib/session";
 import { FlowHeader, Page } from "@/components/flow";
 import { ButtonLink, Icon } from "@/components/ui";
 
@@ -24,6 +25,11 @@ const keep = [
 
 export default function Declaration() {
   const [note, setNote] = useState(false);
+  const session = useSession();
+  // Starting from the declaration is the first-time path: drop any returning-user demo state.
+  useEffect(() => {
+    if (session.stmt === 2) resetSession();
+  }, [session.stmt]);
   return (
     <Page>
       <FlowHeader back="/" />
