@@ -35,7 +35,6 @@
   --cat-other: #d4d4d4;
 
   --insight-bg: #fff0d9;
-  color-scheme: light;
 }
 
 [data-theme="dark"] {
@@ -71,7 +70,6 @@
   --cat-other: #404040;
 
   --insight-bg: #2a1f0e;
-  color-scheme: dark;
 }
 
 @theme inline {

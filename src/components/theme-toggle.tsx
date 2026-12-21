@@ -14,6 +14,11 @@ export function ThemeToggle() {
     const el = document.documentElement;
     if (next) el.dataset.theme = "dark";
     else delete el.dataset.theme;
+    // Chrome can skip repainting inherited text colour on theme switch.
+    // Forcing a full restyle makes every element pick up the new tokens.
+    el.style.display = "none";
+    void el.offsetHeight;
+    el.style.display = "";
     try {
       localStorage.setItem("nlz-theme", next ? "dark" : "light");
     } catch {}
