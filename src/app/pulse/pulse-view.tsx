@@ -1,0 +1,496 @@
+"use client";
+
+import {
+  Alert02Icon,
+  ArrowDataTransferHorizontalIcon,
+  ArrowRight02Icon,
+  ArrowTurnBackwardIcon,
+  Cancel01Icon,
+  CheckmarkCircle02Icon,
+  CreditCardPosIcon,
+  Message01Icon,
+  MoneyExchange01Icon,
+  SecurityCheckIcon,
+  Stamp01Icon,
+  Upload04Icon,
+} from "@hugeicons/core-free-icons";
+import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
+import { Avatar } from "@/components/avatar";
+import { DemoStates, naira } from "@/components/flow";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Brand, ButtonLink, Icon } from "@/components/ui";
+import { UNCLEAR, buildPulse, catColor, curve, type Period } from "@/lib/pulse";
+import { setSession, useSession, type Session } from "@/lib/session";
+
+const ALL_CLEAR: Session = {
+  self: "mine",
+  answers: { chidi: "Rent", bolanle: "Savings/Thrift", mummy: "Family support", emeka: "Yes, leave both out", kemi: "Side hustle income" },
+  remember: { chidi: true, bolanle: true, mummy: true, kemi: true },
+};
+
+const periods: { key: Period; label: string }[] = [
+  { key: "all", label: "3 months" },
+  { key: "Sep", label: "Sep" },
+  { key: "Oct", label: "Oct" },
+  { key: "Nov", label: "Nov" },
+];
+const periodText: Record<Period, string> = {
+  all: "1 Sep – 30 Nov 2026",
+  Sep: "1 – 30 Sep 2026",
+  Oct: "1 – 31 Oct 2026",
+  Nov: "1 – 30 Nov 2026",
+};
+const over = (p: Period) => (p === "all" ? "over 3 months" : `in ${p === "Sep" ? "September" : p === "Oct" ? "October" : "November"}`);
+
+const pct = (v: number) => (v < 0.01 ? `${(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
+
+export function PulseView({ demo }: { demo?: string }) {
+  const session = useSession();
+  const [period, setPeriod] = useState<Period>("all");
+
+  // Demo shortcuts: jump straight to a fully answered or an untouched Pulse.
+  useEffect(() => {
+    if (demo === "clear") setSession(() => ALL_CLEAR);
+    if (demo === "unclear") setSession(() => ({ answers: {}, remember: {} }));
+    if (demo) window.history.replaceState(null, "", "/pulse");
+  }, [demo]);
+
+  const p = useMemo(() => buildPulse(session, period), [session, period]);
+  const total = useMemo(() => buildPulse(session, "all"), [session]);
+  const clear = total.unclear === 0;
+  const answeredCount = Object.values(session.answers).filter((a) => a && a !== "skip").length;
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <header className="border-b border-hairline bg-surface">
+        <div className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-2 px-6">
+          <Brand />
+          <div className="flex-1" />
+          <ThemeToggle />
+          <ButtonLink href="/export" variant="outline" className="h-10 px-4">
+            <Icon icon={Upload04Icon} size={16} className="text-fg" />
+            Export
+          </ButtonLink>
+          <ButtonLink href="/pulse/save" className="h-10 px-4">
+            Save my labels
+          </ButtonLink>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1200px] px-6 pt-12 pb-20">
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="t-display">Your Money Pulse</h1>
+            <p className="t-body mt-1.5 text-fg-2">{periodText[period]} · GTBank ····4417</p>
+          </div>
+          <div className="flex items-center gap-4">
+            {clear ? (
+              <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-success">
+                <Icon icon={CheckmarkCircle02Icon} size={14} className="text-success" />
+                100% clear · every naira explained
+              </span>
+            ) : (
+              <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-warning">
+                <Icon icon={Alert02Icon} size={14} className="text-warning" />
+                {naira(total.unclear)} still unclear
+              </span>
+            )}
+            <div role="tablist" aria-label="Period" className="flex gap-1">
+              {periods.map((x) => (
+                <button
+                  key={x.key}
+                  role="tab"
+                  aria-selected={period === x.key}
+                  onClick={() => setPeriod(x.key)}
+                  className={`t-small h-8 cursor-pointer rounded-lg px-3 ${
+                    period === x.key ? "bg-surface font-medium shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-fg-2 hover:text-fg"
+                  }`}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* KPI strip */}
+        <section className="mt-6 grid overflow-hidden rounded-xl border border-hairline bg-surface md:grid-cols-4">
+          <Kpi
+            label="Money in"
+            mark="var(--success-solid)"
+            value={naira(clear ? p.moneyIn : p.knownIn)}
+            sub={
+              clear || !p.unclearIn
+                ? p.sideIncome
+                  ? `Salary ${naira(p.salary)} + side income ${naira(p.sideIncome)}`
+                  : `Salary ${naira(p.salary)}`
+                : `+${naira(p.unclearIn)} we couldn’t place`
+            }
+            subCls={!clear && p.unclearIn ? "text-warning" : ""}
+          />
+          <Kpi
+            label="Money out"
+            mark="var(--danger-solid)"
+            value={naira(p.knownOut)}
+            sub={
+              p.unclearOut
+                ? `+${naira(p.unclearOut)} unclear`
+                : p.months > 1
+                  ? `About ${naira(Math.round(p.moneyOut / p.months / 1000) * 1000)} a month`
+                  : `${naira(p.moneyOut)} this month`
+            }
+            subCls={p.unclearOut ? "text-warning" : ""}
+            divider
+          />
+          <Kpi
+            label="Left over"
+            value={p.unclear ? "—" : naira(p.leftOver)}
+            sub={p.unclear ? "Shows once everything is clear" : `${Math.round((p.leftOver / p.moneyIn) * 100)}% of what came in`}
+            valueCls={!p.unclear && p.leftOver < 0 ? "text-danger" : ""}
+            divider
+          />
+          <Kpi
+            label="Small charges"
+            value={naira(p.charges.total)}
+            sub={`${p.charges.count} charges${p.months > 1 ? ` · about ${naira(Math.floor(p.charges.total / p.months))} a month` : ""}`}
+            divider
+          />
+        </section>
+
+        {/* What stands out */}
+        {clear ? (
+          <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-6 py-6">
+            <div className="flex-1">
+              <p className="t-caption text-fg-2 uppercase">What stands out</p>
+              <p className="t-heading mt-2">
+                Rent, thrift and family support are {Math.round((p.fixedPeople / p.moneyOut) * 100)}% of your money out.
+              </p>
+              <p className="t-small mt-2 max-w-[680px] text-fg-2">
+                Chidi, Bolanle and your mum get {naira(p.fixedPeople)} between them {over(period)}. You told us what each
+                one is, so this is your real fixed spending, not a guess.
+              </p>
+            </div>
+            <Image src="/insight.png" alt="" width={203} height={96} className="hidden md:block" />
+          </section>
+        ) : (
+          <section className="mt-6 flex flex-wrap items-center gap-6 rounded-xl border border-warning-solid/40 bg-warning-bg px-6 py-6">
+            <div className="flex-1">
+              <p className="t-caption text-warning uppercase">Still unclear</p>
+              <p className="t-heading mt-2">
+                {naira(total.unclear)} is still unclear, nearly half your money out.
+              </p>
+              <p className="t-small mt-2 max-w-[680px] text-fg-2">
+                We won’t guess what it is. Answer {5 - answeredCount === 5 ? "5 quick questions" : "the rest of the questions"} and
+                every number here gets sharper, including what’s left over.
+              </p>
+            </div>
+            <ButtonLink href="/clarify" size="lg">
+              {answeredCount ? "Finish the questions" : "Answer 5 quick questions"}
+              <Icon icon={ArrowRight02Icon} size={18} className="text-on-primary" />
+            </ButtonLink>
+          </section>
+        )}
+
+        <PaydayCurve period={period} />
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_460px]">
+          {/* Where it went */}
+          <section className="rounded-xl border border-hairline bg-surface p-6">
+            <h2 className="t-body font-medium">Where it went</h2>
+            <p className="t-caption mt-0.5 text-fg-2">
+              {naira(p.moneyOut)} out {over(period)}, by what it was for
+            </p>
+            <ul className="mt-6 space-y-[15px]">
+              {p.categories.map((c) => {
+                const max = p.categories.find((x) => x.name !== UNCLEAR)?.value ?? 1;
+                const top = p.categories[0].value;
+                const unclearRow = c.name === UNCLEAR;
+                return (
+                  <li key={c.name} className="grid grid-cols-[170px_1fr_90px_44px] items-center gap-3">
+                    <span className={`t-small ${unclearRow ? "font-medium text-warning" : ""}`}>{c.name}</span>
+                    <span className="h-2">
+                      <span
+                        className="block h-full rounded-full"
+                        style={{
+                          width: `${Math.max(1.5, (c.value / Math.max(top, max)) * 100)}%`,
+                          background: unclearRow
+                            ? "repeating-linear-gradient(90deg, var(--warning-solid) 0 6px, transparent 6px 9px)"
+                            : (catColor[c.name] ?? "var(--cat-other)"),
+                        }}
+                      />
+                    </span>
+                    <span className="t-small text-right font-medium tnum">{naira(c.value)}</span>
+                    <span className="t-caption text-right tnum text-fg-2">{pct(c.share)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <div className="space-y-6">
+            {/* People */}
+            <section className="rounded-xl border border-hairline bg-surface p-6">
+              <h2 className="t-body font-medium">People you send money to</h2>
+              <p className="t-caption mt-0.5 text-fg-2">
+                {p.people.some((x) => !x.label)
+                  ? `${p.people.filter((x) => !x.label).length} not labelled yet`
+                  : "Labelled by you"}
+              </p>
+              <ul className="mt-4 space-y-1">
+                {p.people.map((x) => (
+                  <li key={x.id} className="flex items-center gap-3 py-2">
+                    <Avatar initials={x.initials} tone={x.tone} size={32} />
+                    <div className="flex-1">
+                      <p className="t-small font-medium">{x.name}</p>
+                      <p className={`t-caption ${x.label ? "text-fg-2" : "text-warning"}`}>
+                        {x.label ? `${x.label} · ${x.freq}` : "Not labelled yet"}
+                      </p>
+                    </div>
+                    <span className="t-small font-medium tnum">{naira(x.total)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* Left out */}
+            <section className="rounded-xl border border-hairline bg-surface p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="t-body font-medium">Left out, and why</h2>
+                <span className="t-body font-medium tnum">{naira(p.leftOut.total)}</span>
+              </div>
+              <ul className="mt-3 space-y-1">
+                {p.leftOut.self > 0 && (
+                  <LeftOut icon={ArrowDataTransferHorizontalIcon} tone="success" title="Your own Kuda account" sub={`${p.leftOut.selfN} transfers · money didn’t leave you`} value={p.leftOut.self} />
+                )}
+                {p.leftOut.passon > 0 && (
+                  <LeftOut icon={ArrowTurnBackwardIcon} tone="info" title="Passed on, Emeka to Samuel" sub="In and out the next day" value={p.leftOut.passon} />
+                )}
+                {p.leftOut.reversed > 0 && (
+                  <LeftOut icon={Cancel01Icon} tone="danger" title="Failed transfer to Kunle" sub="Reversed the next day" value={p.leftOut.reversed} />
+                )}
+                {p.leftOut.total === 0 && <li className="t-small py-2 text-fg-2">Nothing left out {over(period)}.</li>}
+              </ul>
+              {!clear && (
+                <p className="t-caption mt-3 text-fg-2">
+                  Your Kuda transfers and the money passed on stay in Unclear until you answer.
+                </p>
+              )}
+            </section>
+
+            {/* Small charges */}
+            <section className="rounded-xl border border-hairline bg-surface p-6">
+              <h2 className="t-body font-medium">Small charges you didn’t notice</h2>
+              <p className="t-caption mt-0.5 text-fg-2">
+                {p.charges.count} charges · {naira(p.charges.total)} {over(period).replace("over ", "in ")}
+                {p.months > 1 ? ` · about ${naira(Math.floor(p.charges.total / p.months))} a month` : ""}
+              </p>
+              <ul className="mt-4 space-y-1">
+                {p.charges.groups.map((g) => (
+                  <li key={g.key} className="flex items-center gap-3 py-2">
+                    <span className="grid size-8 place-items-center rounded-full bg-subtle">
+                      <Icon icon={chargeIcon[g.key]} size={16} />
+                    </span>
+                    <div className="flex-1">
+                      <p className="t-small font-medium">{g.label}</p>
+                      <p className="t-caption text-fg-2">
+                        {g.key === "sms"
+                          ? `${g.rows.length} month${g.rows.length > 1 ? "s" : ""}`
+                          : g.key === "maint"
+                            ? "Once a quarter"
+                            : `${g.rows.length} × ${naira(g.each ?? 0, g.key === "nip" ? 2 : 0)}${g.key === "stamp" ? " on money in" : ""}`}
+                      </p>
+                    </div>
+                    <span className="t-small font-medium tnum">{naira(g.total)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="t-caption mt-3 text-fg-2">Biggest one to cut: POS cash withdrawals cost you ₦100 each time.</p>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <DemoStates
+        current={clear ? "clear" : "unclear"}
+        states={[
+          { key: "clear", label: "All clear (every question answered)", href: "/pulse?demo=clear" },
+          { key: "unclear", label: "With unclear money (skipped)", href: "/pulse?demo=unclear" },
+        ]}
+      />
+    </div>
+  );
+}
+
+const chargeIcon: Record<string, typeof Stamp01Icon> = {
+  pos: CreditCardPosIcon,
+  sms: Message01Icon,
+  stamp: Stamp01Icon,
+  nip: MoneyExchange01Icon,
+  maint: SecurityCheckIcon,
+};
+
+function Kpi({
+  label,
+  value,
+  sub,
+  mark,
+  divider,
+  subCls = "",
+  valueCls = "",
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  mark?: string;
+  divider?: boolean;
+  subCls?: string;
+  valueCls?: string;
+}) {
+  return (
+    <div className={`px-5 py-6 ${divider ? "md:border-l md:border-hairline" : ""}`}>
+      <p className="t-small flex items-center gap-2 text-fg-2">
+        {mark && <span className="h-3.5 w-[3px] rounded-full" style={{ background: mark }} />}
+        {label}
+      </p>
+      <p className={`t-display mt-2 tnum ${valueCls}`}>{value}</p>
+      <p className={`t-caption mt-2 ${subCls || "text-fg-2"}`}>{sub}</p>
+    </div>
+  );
+}
+
+function LeftOut({
+  icon,
+  tone,
+  title,
+  sub,
+  value,
+}: {
+  icon: typeof Cancel01Icon;
+  tone: "success" | "info" | "danger";
+  title: string;
+  sub: string;
+  value: number;
+}) {
+  const cls = { success: "text-success", info: "text-info", danger: "text-danger" }[tone];
+  return (
+    <li className="flex items-center gap-3 py-2">
+      <span className="grid size-8 place-items-center rounded-full bg-subtle">
+        <Icon icon={icon} size={16} className={cls} />
+      </span>
+      <div className="flex-1">
+        <p className="t-small font-medium">{title}</p>
+        <p className="t-caption text-fg-2">{sub}</p>
+      </div>
+      <span className="t-small tnum text-fg-2">{naira(value)}</span>
+    </li>
+  );
+}
+
+/* ---------- Payday curve: single-series step line ---------- */
+
+const W = 1110;
+const H = 230;
+const PAD = { l: 70, r: 10, t: 16, b: 30 };
+const Y_MAX = 600000;
+
+function PaydayCurve({ period }: { period: Period }) {
+  const c = useMemo(() => curve(period), [period]);
+  const [hover, setHover] = useState<{ x: number; y: number; b: number; t: number } | null>(null);
+  const t0 = c.points[0].t;
+  const t1 = c.points[c.points.length - 1].t + 86400000;
+  const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
+  const y = (b: number) => PAD.t + (1 - Math.min(b, Y_MAX) / Y_MAX) * (H - PAD.t - PAD.b);
+
+  let d = `M ${x(c.points[0].t)} ${y(c.points[0].b)}`;
+  for (let i = 1; i < c.points.length; i++) d += ` H ${x(c.points[i].t)} V ${y(c.points[i].b)}`;
+  d += ` H ${x(t1)}`;
+
+  const fmtDay = (t: number) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const ticks = period === "all" ? ["1 Sep", "1 Oct", "1 Nov", "30 Nov"] : [fmtDay(t0 + 1), "", "", fmtDay(t1 - 86400000)];
+
+  function onMove(e: React.MouseEvent<SVGSVGElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const t = t0 + ((px - PAD.l) / (W - PAD.l - PAD.r)) * (t1 - t0);
+    let pt = c.points[0];
+    for (const q of c.points) if (q.t <= t) pt = q;
+    if (px < PAD.l || px > W - PAD.r) return setHover(null);
+    setHover({ x: px, y: y(pt.b), b: pt.b, t });
+  }
+
+  return (
+    <section className="mt-6 rounded-xl border border-hairline bg-surface p-6">
+      <h2 className="t-body font-medium">Your payday curve</h2>
+      <p className="t-caption mt-0.5 text-fg-2">
+        About 40% of each salary is gone within 10 days of payday. Your balance is lowest just before the 25th.
+      </p>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="mt-5 w-full overflow-visible"
+        role="img"
+        aria-label={`Balance over time. Lowest ${naira(c.low.b)} on ${c.low.date}.`}
+        onMouseMove={onMove}
+        onMouseLeave={() => setHover(null)}
+      >
+        {[0, 200000, 400000, 600000].map((v) => (
+          <g key={v}>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="var(--border-hairline)" />
+            <text x={0} y={y(v) + 4} className="fill-[var(--text-secondary)] text-[13px]">
+              ₦{v / 1000 ? `${v / 1000}k` : "0"}
+            </text>
+          </g>
+        ))}
+        {c.paydays.map((pd) => (
+          <g key={pd.date}>
+            <line x1={x(pd.t)} x2={x(pd.t)} y1={PAD.t} y2={H - PAD.b} stroke="var(--border-strong)" />
+            <text
+              x={x(pd.t) > W - 160 ? x(pd.t) - 6 : x(pd.t) + 6}
+              y={PAD.t + 12}
+              textAnchor={x(pd.t) > W - 160 ? "end" : "start"}
+              className="fill-[var(--text-secondary)] text-[13px]"
+            >
+              Payday {pd.date.slice(0, 2).replace(/^0/, "")} {pd.date.slice(3, 6)}
+            </text>
+          </g>
+        ))}
+        <path d={d} fill="none" stroke="var(--primary)" strokeWidth={2} strokeLinejoin="round" />
+        <circle cx={x(c.low.t)} cy={y(c.low.b)} r={4} fill="var(--bg-surface)" stroke="var(--primary)" strokeWidth={1.5} />
+        {!hover && (
+          <g transform={`translate(${x(c.low.t)}, ${y(c.low.b) - 30})`}>
+            <rect x={-82} y={-12} width={164} height={24} rx={6} fill="var(--bg-inverse)" />
+            <text textAnchor="middle" y={4} className="fill-[var(--text-inverse)] text-[12px]">
+              Lowest · {naira(c.low.b)} · {c.low.date.slice(0, 2).replace(/^0/, "")} {c.low.date.slice(3, 6)}
+            </text>
+          </g>
+        )}
+        {hover && (
+          <g>
+            <line x1={hover.x} x2={hover.x} y1={PAD.t} y2={H - PAD.b} stroke="var(--text-tertiary)" strokeDasharray="3 3" />
+            <circle cx={hover.x} cy={hover.y} r={4} fill="var(--primary)" />
+            <g transform={`translate(${Math.min(Math.max(hover.x, PAD.l + 70), W - 80)}, ${Math.max(hover.y - 30, 14)})`}>
+              <rect x={-74} y={-12} width={148} height={24} rx={6} fill="var(--bg-inverse)" />
+              <text textAnchor="middle" y={4} className="fill-[var(--text-inverse)] text-[12px]">
+                {fmtDay(hover.t)} · {naira(hover.b)}
+              </text>
+            </g>
+          </g>
+        )}
+        {ticks.map((t, i) =>
+          t ? (
+            <text
+              key={i}
+              x={PAD.l + (i / 3) * (W - PAD.l - PAD.r)}
+              y={H - 6}
+              textAnchor={i === 0 ? "start" : i === 3 ? "end" : "middle"}
+              className="fill-[var(--text-secondary)] text-[13px]"
+            >
+              {t}
+            </text>
+          ) : null,
+        )}
+      </svg>
+    </section>
+  );
+}

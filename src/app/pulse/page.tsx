@@ -1,17 +1,18 @@
-import { FlowHeader, Page } from "@/components/flow";
-import { ButtonLink } from "@/components/ui";
+import { Suspense } from "react";
+import { PulseView } from "./pulse-view";
 
-// Placeholder until the Money Pulse lands in the next push.
-export default function Pulse() {
+async function View({ searchParams }: { searchParams: PageProps<"/pulse">["searchParams"] }) {
+  const { demo, state } = await searchParams;
+  // "?state=unclear" comes from "Skip to my insights": the session already holds the truth,
+  // so it needs no special handling. "?demo=" is the Demo states shortcut.
+  void state;
+  return <PulseView demo={typeof demo === "string" ? demo : undefined} />;
+}
+
+export default function PulsePage({ searchParams }: PageProps<"/pulse">) {
   return (
-    <Page>
-      <FlowHeader back="/first-read" />
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="t-label text-fg-3 uppercase">Coming next</p>
-        <h1 className="t-display">Your Money Pulse</h1>
-        <p className="t-body max-w-[440px] text-fg-2">Where it went, who you send money to, and the charges you didn’t notice.</p>
-        <ButtonLink href="/first-read" variant="outline">Back to the summary</ButtonLink>
-      </main>
-    </Page>
+    <Suspense>
+      <View searchParams={searchParams} />
+    </Suspense>
   );
 }
