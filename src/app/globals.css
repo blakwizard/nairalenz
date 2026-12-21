@@ -1,0 +1,133 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/* NairaLenz tokens — mirrored from Figma NLZ/Semantic (Light / Dark) */
+:root {
+  --bg-canvas: #f5f5f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f5f5;
+  --bg-hover: #fafafa;
+  --bg-elevated: #ffffff;
+  --bg-inverse: #171717;
+  --border-hairline: #e5e5e5;
+  --border-strong: #d4d4d4;
+  --text-primary: #0a0a0a;
+  --text-secondary: #737373;
+  --text-tertiary: #a3a3a3;
+  --text-inverse: #fafafa;
+  --icon-default: #737373;
+  --primary: #0a0a0a;
+  --primary-hover: #262626;
+  --text-on-primary: #fafafa;
+
+  --success-bg: #f0fdf4; --success-text: #15803d; --success-solid: #16a34a;
+  --danger-bg: #fef2f2;  --danger-text: #b91c1c;  --danger-solid: #dc2626;
+  --warning-bg: #fffbeb; --warning-text: #b45309; --warning-solid: #f59e0b;
+  --info-bg: #eff6ff;    --info-text: #1d4ed8;    --info-solid: #2563eb;
+  --pending-bg: #f5f3ff; --pending-text: #6d28d9; --pending-solid: #7c3aed;
+
+  --cat-savings: #2fa2e0;
+  --cat-groceries: #1fa36d;
+  --cat-rent: #6a63ee;
+  --cat-food-delivery: #e3a21e;
+  --cat-cash-withdrawals: #e2603a;
+  --cat-family-support: #b24fd0;
+  --cat-other: #d4d4d4;
+
+  --insight-bg: #fff0d9;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0a0a0a;
+  --bg-surface: #171717;
+  --bg-subtle: #262626;
+  --bg-hover: #262626;
+  --bg-elevated: #262626;
+  --bg-inverse: #fafafa;
+  --border-hairline: #262626;
+  --border-strong: #404040;
+  --text-primary: #fafafa;
+  --text-secondary: #a3a3a3;
+  --text-tertiary: #737373;
+  --text-inverse: #0a0a0a;
+  --icon-default: #a3a3a3;
+  --primary: #fafafa;
+  --primary-hover: #e5e5e5;
+  --text-on-primary: #0a0a0a;
+
+  --success-bg: #052e16; --success-text: #4ade80; --success-solid: #22c55e;
+  --danger-bg: #450a0a;  --danger-text: #f87171;  --danger-solid: #ef4444;
+  --warning-bg: #451a03; --warning-text: #fbbf24; --warning-solid: #f59e0b;
+  --info-bg: #172554;    --info-text: #60a5fa;    --info-solid: #3b82f6;
+  --pending-bg: #2e1065; --pending-text: #a78bfa; --pending-solid: #8b5cf6;
+
+  --cat-savings: #3da9e3;
+  --cat-groceries: #2fae7a;
+  --cat-rent: #8580f2;
+  --cat-food-delivery: #cfa431;
+  --cat-cash-withdrawals: #e8583a;
+  --cat-family-support: #bf6bda;
+  --cat-other: #404040;
+
+  --insight-bg: #2a1f0e;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-elevated: var(--bg-elevated);
+  --color-inverse: var(--bg-inverse);
+  --color-hairline: var(--border-hairline);
+  --color-strong: var(--border-strong);
+  --color-fg: var(--text-primary);
+  --color-fg-2: var(--text-secondary);
+  --color-fg-3: var(--text-tertiary);
+  --color-fg-inverse: var(--text-inverse);
+  --color-icon: var(--icon-default);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--text-on-primary);
+
+  --color-success-bg: var(--success-bg);
+  --color-success: var(--success-text);
+  --color-success-solid: var(--success-solid);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger: var(--danger-text);
+  --color-danger-solid: var(--danger-solid);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning: var(--warning-text);
+  --color-warning-solid: var(--warning-solid);
+  --color-info-bg: var(--info-bg);
+  --color-info: var(--info-text);
+  --color-pending-bg: var(--pending-bg);
+  --color-pending: var(--pending-text);
+  --color-insight: var(--insight-bg);
+}
+
+body {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "tnum" 0;
+}
+
+/* Type scale — NLZ text styles */
+.t-display-xl { font-size: 56px; line-height: 1.08; letter-spacing: -0.03em; font-weight: 500; }
+.t-hero { font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 500; }
+.t-display { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 500; }
+.t-title { font-size: 24px; line-height: 1.25; letter-spacing: -0.01em; font-weight: 500; }
+.t-heading { font-size: 18px; line-height: 1.35; letter-spacing: -0.005em; font-weight: 500; }
+.t-lead { font-size: 18px; line-height: 1.55; }
+.t-body { font-size: 16px; line-height: 1.5; }
+.t-small { font-size: 14px; line-height: 1.45; }
+.t-caption { font-size: 13px; line-height: 1.4; }
+.t-label { font-size: 12px; line-height: 1.35; font-weight: 500; }
+.t-mono { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; line-height: 1.4; }
+.tnum { font-variant-numeric: tabular-nums; }
