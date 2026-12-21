@@ -11,7 +11,7 @@ export const naira = (n: number, dp = 0) =>
   "₦" + n.toLocaleString("en-NG", { minimumFractionDigits: dp, maximumFractionDigits: dp });
 
 /** Top bar used through the upload → read → check flow. */
-export function FlowHeader({ step, back }: { step?: string; back?: string | false }) {
+export function FlowHeader({ step, back, backLabel = "Back" }: { step?: string; back?: string | false; backLabel?: string }) {
   const router = useRouter();
   return (
     <header className="mx-auto w-full max-w-[1200px] px-6">
@@ -23,7 +23,7 @@ export function FlowHeader({ step, back }: { step?: string; back?: string | fals
               className="t-small inline-flex cursor-pointer items-center gap-2 rounded-lg py-2 pr-2 hover:text-fg-2"
             >
               <Icon icon={ArrowLeft02Icon} size={18} className="text-fg" />
-              Back
+              {backLabel}
             </button>
           )}
         </div>

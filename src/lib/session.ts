@@ -1,0 +1,55 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
+/**
+ * Demo session state, kept in sessionStorage so it survives page changes
+ * (and a refresh) but disappears when the tab closes — like the real product
+ * before labels are saved.
+ */
+export type Session = {
+  /** "mine" | "someone" | undefined — the "Is this your own account?" check */
+  self?: "mine" | "someone";
+  /** Answer per question id; "skip" means not sure */
+  answers: Record<string, string>;
+  remember: Record<string, boolean>;
+};
+
+const KEY = "nlz-session";
+const empty: Session = { answers: {}, remember: {} };
+let cache: Session | null = null;
+const listeners = new Set<() => void>();
+
+function read(): Session {
+  if (cache) return cache;
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    cache = raw ? { ...empty, ...JSON.parse(raw) } : empty;
+  } catch {
+    cache = empty;
+  }
+  return cache!;
+}
+
+export function setSession(update: (s: Session) => Session) {
+  cache = update(read());
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(cache));
+  } catch {}
+  listeners.forEach((l) => l());
+}
+
+export function resetSession() {
+  setSession(() => empty);
+}
+
+export function useSession(): Session {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    read,
+    () => empty,
+  );
+}
