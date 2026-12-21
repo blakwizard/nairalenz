@@ -8,12 +8,14 @@ import {
   CheckmarkCircle02Icon,
   File01Icon,
   HelpCircleIcon,
+  Image01Icon,
   InformationCircleIcon,
   Mail01Icon,
   Shield01Icon,
   SquareLock02Icon,
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ReactNode } from "react";
 import { DemoStates, FlowHeader, Page } from "@/components/flow";
@@ -23,6 +25,8 @@ export type UploadState = "empty" | "locked" | "payslip" | "scan" | "unsupported
 
 const DEMO_FILE = "GTBank_Statement_Sep-Nov_2026.pdf";
 const banks = ["GTBank", "Access", "UBA", "Zenith", "Kuda", "Moniepoint", "OPay", "PalmPay"];
+const drawerBanks = [...banks, "FirstBank"];
+const logo = (b: string) => `/banks/${b.toLowerCase()}.png`;
 
 const files: Record<Exclude<UploadState, "empty">, { name: string; meta: string }> = {
   locked: { name: DEMO_FILE, meta: "6 pages · 412 KB · PDF" },
@@ -42,14 +46,11 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
   const onFile = () => router.push("/upload?state=locked&own=1");
   const reset = () => router.push("/upload");
 
-  const tone =
-    state === "locked" ? "ok" : state === "toolarge" || state === "payslip" ? "danger" : "warning";
-
   return (
     <Page>
       <FlowHeader step="Step 1 of 3 · Upload" back="/privacy" />
       <input ref={input} type="file" accept=".pdf,.csv,.xlsx,.xls" hidden onChange={onFile} />
-      <main className="flex flex-1 justify-center px-6 py-16">
+      <main className="flex flex-1 items-center justify-center px-6 py-16">
         <div className="w-full max-w-[640px]">
           <h1 className="t-display">Upload your bank statement</h1>
           <p className="t-body mt-2 text-fg-2">
@@ -69,21 +70,21 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
                   setDrag(false);
                   onFile();
                 }}
-                className={`flex h-[260px] flex-col items-center justify-center rounded-2xl border-[1.5px] border-dashed transition-colors ${
-                  drag ? "border-primary bg-hover" : "border-strong bg-subtle"
+                className={`flex h-[260px] flex-col items-center justify-center rounded-2xl border border-dashed transition-colors ${
+                  drag ? "border-primary bg-hover" : "border-strong bg-hover"
                 }`}
               >
-                <span className="grid size-[52px] place-items-center rounded-full bg-surface">
-                  <Icon icon={Upload04Icon} size={22} className="text-fg" />
+                <span className="grid size-[52px] place-items-center rounded-full border border-hairline bg-surface">
+                  <Icon icon={Upload04Icon} size={20} className="text-fg" />
                 </span>
                 <p className="t-body mt-4 font-medium">Drop your statement here</p>
-                <p className="t-caption mt-1 text-fg-2">PDF, Excel or CSV · up to 10 MB</p>
-                <Button variant="outline" className="mt-4" onClick={pick}>
+                <p className="t-small mt-1 text-fg-2">PDF, Excel or CSV · up to 10 MB</p>
+                <Button variant="outline" className="mt-3.5 h-10 px-4" onClick={pick}>
                   Choose a file
                 </Button>
               </div>
             ) : (
-              <FileCard file={files[state]} tone={tone} onRemove={reset}>
+              <FileCard file={files[state]} border={state === "unsupported" ? "warning" : state === "toolarge" ? "danger" : "none"} onRemove={reset}>
                 <Status state={state} />
               </FileCard>
             )}
@@ -96,63 +97,81 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
             </p>
           )}
 
+          {/* Promise + help row */}
+          <div className="mt-4 flex items-center justify-between">
+            <span className="t-small flex items-center gap-1.5 text-fg-2">
+              <Icon icon={Shield01Icon} size={16} />
+              Deleted right after reading
+            </span>
+            {state !== "locked" && (
+              <button
+                onClick={() => setHelp(true)}
+                className="t-small flex cursor-pointer items-center gap-1.5 underline underline-offset-2"
+              >
+                <Icon icon={HelpCircleIcon} size={16} className="text-fg" />
+                How do I get my statement?
+              </button>
+            )}
+          </div>
+
           {state === "locked" && (
-            <div className="mt-6 flex items-center gap-4">
-              <ButtonLink href="/unlock" size="lg">
+            <div className="mt-6 text-center">
+              <ButtonLink href="/unlock" size="lg" className="w-full">
                 Continue
                 <Icon icon={ArrowRight02Icon} size={18} className="text-on-primary" />
               </ButtonLink>
-              <span className="t-small text-fg-2">Next: unlock the PDF</span>
+              <p className="t-small mt-3 text-fg-2">Next: unlock the PDF</p>
             </div>
           )}
-          {state !== "empty" && state !== "locked" && (
-            <div className="mt-6 flex items-center gap-4">
+          {state === "payslip" && (
+            <Button size="lg" className="mt-6 w-full" onClick={pick}>
+              Choose another file
+            </Button>
+          )}
+          {state === "scan" && (
+            <div className="mt-6 grid grid-cols-2 gap-3">
+              <Button size="lg" onClick={pick}>
+                Choose another file
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => setHelp(true)}>
+                How do I get the original PDF?
+              </Button>
+            </div>
+          )}
+          {(state === "unsupported" || state === "toolarge") && (
+            <div className="mt-6 grid grid-cols-2 items-center gap-3">
               <Button size="lg" onClick={pick}>
                 {state === "toolarge" ? "Choose a smaller file" : "Choose another file"}
               </Button>
-              <span className="t-small text-fg-2">
+              <span className="t-small text-center text-fg-2">
                 {state === "unsupported" ? "Supported banks are listed below" : "Nothing was read or kept"}
               </span>
             </div>
           )}
 
-          <div className="mt-4 flex items-center justify-between">
-            <span className="t-caption flex items-center gap-1.5 text-fg-2">
-              <Icon icon={Shield01Icon} size={16} />
-              Deleted right after reading
-            </span>
-            <button
-              onClick={() => setHelp(true)}
-              className="t-caption flex cursor-pointer items-center gap-1.5 underline underline-offset-2"
-            >
-              <Icon icon={HelpCircleIcon} size={16} className="text-fg" />
-              {state === "scan" ? "How do I get the original PDF?" : "How do I get my statement?"}
-            </button>
-          </div>
+          {state !== "locked" && (
+            <>
+              <p className="t-small mt-10 text-fg-2 uppercase">Works with statements from</p>
+              <ul className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                {banks.map((b) => (
+                  <li key={b} className="t-small flex items-center gap-1 text-fg-2">
+                    <Image src={logo(b)} alt="" width={16} height={16} className="rounded-full" />
+                    {b}
+                  </li>
+                ))}
+                <li className="t-caption text-fg-3">+ more</li>
+              </ul>
 
-          <p className="t-label mt-10 text-fg-3 uppercase">Works with statements from</p>
-          <ul className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
-            {banks.map((b) => (
-              <li key={b} className="t-caption flex items-center gap-1.5 text-fg-2">
-                <span className="t-label grid size-[18px] place-items-center rounded-full bg-subtle text-[9px] text-fg">
-                  {b[0]}
-                </span>
-                {b}
-              </li>
-            ))}
-            <li className="t-caption text-fg-3">+ more</li>
-          </ul>
-
-          {state === "empty" && (
-            <div className="mt-9 flex items-center gap-4 rounded-xl border border-hairline p-5">
-              <div className="flex-1">
-                <p className="t-small font-medium">Don’t have a statement handy?</p>
-                <p className="t-caption mt-0.5 text-fg-2">Try a sample GTBank statement (Sep–Nov 2026)</p>
+              <div className="mt-9 flex items-center gap-4 rounded-xl border border-hairline px-5 py-4">
+                <div className="flex-1">
+                  <p className="t-body font-medium">Don’t have a statement handy?</p>
+                  <p className="t-small mt-0.5 text-fg-2">Try a sample GTBank statement (Sep–Nov 2026)</p>
+                </div>
+                <ButtonLink href="/upload?state=locked" variant="secondary" className="h-10 px-4 t-body">
+                  Try a demo statement
+                </ButtonLink>
               </div>
-              <ButtonLink href="/upload?state=locked" variant="secondary">
-                Try a demo statement
-              </ButtonLink>
-            </div>
+            </>
           )}
         </div>
       </main>
@@ -176,39 +195,43 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
 
 function FileCard({
   file,
-  tone,
+  border,
   onRemove,
   children,
 }: {
   file: { name: string; meta: string };
-  tone: "ok" | "warning" | "danger";
+  border: "none" | "warning" | "danger";
   onRemove: () => void;
   children: ReactNode;
 }) {
-  const border = { ok: "border-hairline", warning: "border-warning-solid", danger: "border-danger-solid" }[tone];
-  const strip = { ok: "bg-hover", warning: "bg-warning-bg", danger: "bg-danger-bg" }[tone];
+  const b = { none: "border-hairline", warning: "border-warning-solid", danger: "border-danger-solid" }[border];
   return (
-    <div className={`overflow-hidden rounded-xl border bg-surface ${border}`}>
-      <div className="flex items-center gap-3.5 px-4 py-3.5">
+    <div className={`overflow-hidden rounded-xl border bg-surface ${b}`}>
+      <div className="flex items-center gap-3.5 px-4 py-4">
         <span className="grid size-11 place-items-center rounded-[10px] bg-subtle">
           <Icon icon={File01Icon} size={22} className="text-fg" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="t-small truncate font-medium">{file.name}</p>
-          <p className="t-caption text-fg-2">{file.meta}</p>
+          <p className="t-body truncate font-medium">{file.name}</p>
+          <p className="t-small text-fg-2">{file.meta}</p>
         </div>
         <button onClick={onRemove} aria-label="Remove file" className="grid size-8 cursor-pointer place-items-center rounded-lg hover:bg-subtle">
-          <Icon icon={Cancel01Icon} size={16} />
+          <Icon icon={Cancel01Icon} size={18} />
         </button>
       </div>
-      <div className={`space-y-2.5 px-4 py-3.5 ${strip}`}>{children}</div>
+      {children}
     </div>
   );
 }
 
-function Line({ icon, cls, children }: { icon: typeof File01Icon; cls: string; children: ReactNode }) {
+function Strip({ tone, children }: { tone: "ok" | "warning" | "danger"; children: ReactNode }) {
+  const bg = { ok: "bg-hover", warning: "bg-warning-bg", danger: "bg-danger-bg" }[tone];
+  return <div className={`space-y-2.5 px-4 py-4 ${bg}`}>{children}</div>;
+}
+
+function Line({ icon, cls, children, text = "" }: { icon: typeof File01Icon; cls: string; children: ReactNode; text?: string }) {
   return (
-    <p className="t-small flex gap-2.5">
+    <p className={`t-small flex gap-2.5 ${text}`}>
       <Icon icon={icon} size={18} className={`mt-px shrink-0 ${cls}`} />
       <span>{children}</span>
     </p>
@@ -232,32 +255,36 @@ function Status({ state }: { state: UploadState }) {
   switch (state) {
     case "locked":
       return (
-        <>
+        <Strip tone="ok">
           <Line icon={CheckmarkCircle02Icon} cls="text-success">
             Looks like a GTBank statement. We’ll confirm the name and dates once it’s unlocked.
           </Line>
           <Line icon={SquareLock02Icon} cls="text-fg">
             This PDF is password-protected. We’ll ask for the password next, and we never save it.
           </Line>
-        </>
+        </Strip>
       );
     case "payslip":
       return (
-        <Line icon={AlertCircleIcon} cls="text-danger">
+        <Strip tone="danger">
+        <Line icon={AlertCircleIcon} cls="text-danger" text="text-danger">
           This looks like a payslip, not a bank statement. We need the statement your bank sends, with every
           transaction listed.
         </Line>
+        </Strip>
       );
     case "scan":
       return (
-        <Line icon={Alert02Icon} cls="text-warning">
+        <Strip tone="warning">
+        <Line icon={Image01Icon} cls="text-warning" text="text-warning">
           This statement is a photo or scan, so we can’t read every number reliably. Download the original PDF
           from your bank app instead.
         </Line>
+        </Strip>
       );
     case "unsupported":
       return (
-        <>
+        <Strip tone="warning">
           <Line icon={Alert02Icon} cls="text-warning">
             <span className="font-medium text-warning">We can’t read ALAT by Wema statements yet.</span>
             <br />
@@ -269,11 +296,11 @@ function Status({ state }: { state: UploadState }) {
               "Or try a statement from another account you use, like Kuda or OPay.",
             ]}
           />
-        </>
+        </Strip>
       );
     case "toolarge":
       return (
-        <>
+        <Strip tone="danger">
           <Line icon={AlertCircleIcon} cls="text-danger">
             <span className="font-medium text-danger">This file is 24.6 MB. The limit is 10 MB.</span>
             <br />A full year is usually too big. Three months gives the clearest picture anyway.
@@ -284,7 +311,7 @@ function Status({ state }: { state: UploadState }) {
               "If you need the full year, split it into two or more files and upload them one by one.",
             ]}
           />
-        </>
+        </Strip>
       );
     default:
       return null;
@@ -307,7 +334,7 @@ function HelpDrawer({ onClose, onPick }: { onClose: () => void; onPick: () => vo
         role="dialog"
         aria-label="Get your statement"
         onClick={(e) => e.stopPropagation()}
-        className="absolute top-0 right-0 flex h-full w-full max-w-[520px] flex-col gap-6 overflow-y-auto bg-elevated px-10 py-8 shadow-[0_12px_32px_rgba(0,0,0,.12)]"
+        className="absolute top-2.5 right-2.5 bottom-2.5 flex w-[calc(100%-20px)] max-w-[520px] flex-col gap-6 overflow-y-auto rounded-[20px] bg-elevated p-8 shadow-[0_12px_32px_rgba(0,0,0,.12)]"
       >
         <div className="flex items-start gap-3">
           <div className="flex-1">
@@ -319,14 +346,15 @@ function HelpDrawer({ onClose, onPick }: { onClose: () => void; onPick: () => vo
           </button>
         </div>
         <div className="flex flex-wrap gap-2">
-          {banks.map((b) => (
+          {drawerBanks.map((b) => (
             <button
               key={b}
               onClick={() => setBank(b)}
-              className={`t-caption cursor-pointer rounded-full px-3 py-1.5 ${
+              className={`t-caption flex cursor-pointer items-center gap-1.5 rounded-full py-1.5 pr-3 pl-1.5 ${
                 bank === b ? "bg-primary text-on-primary" : "bg-subtle"
               }`}
             >
+              <Image src={logo(b)} alt="" width={16} height={16} className="rounded-full" />
               {b}
             </button>
           ))}
@@ -344,8 +372,8 @@ function HelpDrawer({ onClose, onPick }: { onClose: () => void; onPick: () => vo
             </li>
           ))}
         </ol>
-        <div className="flex gap-3 rounded-xl bg-subtle p-4">
-          <Icon icon={SquareLock02Icon} size={18} className="mt-0.5 text-fg" />
+        <div className="flex items-center gap-3 rounded-xl bg-subtle p-4">
+          <Icon icon={SquareLock02Icon} size={18} className="shrink-0 text-fg" />
           <div>
             <p className="t-small font-medium">Locked PDF?</p>
             <p className="t-small text-fg-2">

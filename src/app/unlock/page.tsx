@@ -82,7 +82,8 @@ export default function Unlock() {
                   setPw(e.target.value);
                   if (wrong) setState("enter");
                 }}
-                className="t-body flex-1 bg-transparent outline-none"
+                placeholder={`Demo password: ${DEMO_PASSWORD}`}
+                className="t-body flex-1 bg-transparent outline-none placeholder:text-fg-3"
                 aria-invalid={wrong}
                 aria-describedby="pw-help"
               />
@@ -99,24 +100,20 @@ export default function Unlock() {
                 </button>
               )}
             </div>
-            <p id="pw-help" className={`t-caption mt-2 flex items-center gap-1.5 ${wrong ? "text-danger" : "text-fg-2"}`}>
+            <p id="pw-help" className={`t-caption mt-2 flex items-center gap-1.5 ${wrong ? "text-danger" : unlocked ? "text-success" : "text-fg-2"}`}>
               {wrong && <Icon icon={AlertCircleIcon} size={14} className="text-danger" />}
+              {unlocked && <Icon icon={Shield01Icon} size={14} className="text-success" />}
               {wrong
                 ? "That password didn’t open this file. Check for typos, and try again."
                 : unlocked
                   ? "Password used once and cleared"
                   : "Usually in the email or SMS your bank sent with the statement."}
             </p>
-            {!unlocked && (
-              <p className="t-caption mt-1 text-fg-3">
-                Demo password: <span className="t-mono text-fg-2">{DEMO_PASSWORD}</span>
-              </p>
-            )}
           </div>
 
           {unlocked ? (
-            <div className="mt-6">
-              <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
+            <div className="mt-4 text-left">
+              <div className="h-[3px] overflow-hidden rounded-full bg-subtle">
                 <div className="h-full w-1/6 animate-[grow_1.6s_ease-out_forwards] rounded-full bg-primary" />
               </div>
               <p className="t-caption mt-2 text-fg-2">Reading page 1 of 6</p>
@@ -134,8 +131,8 @@ export default function Unlock() {
           )}
 
           {wrong && (
-            <div className="mt-6 rounded-xl border border-hairline p-4 text-left">
-              <p className="t-label text-fg-2 uppercase">Where people usually find it</p>
+            <div className="mt-5 rounded-xl bg-subtle p-4 text-left">
+              <p className="t-small font-medium">Where people usually find it</p>
               <ul className="t-small mt-2.5 space-y-2">
                 {[
                   [Mail01Icon, "The email your statement came in"],

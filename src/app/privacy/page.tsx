@@ -79,12 +79,12 @@ function Column({
           <li key={h} className="flex gap-3">
             <span
               className={`grid size-7 shrink-0 place-items-center rounded-full ${
-                tone === "never" ? "bg-subtle" : "bg-info-bg"
+                tone === "never" ? "" : "bg-info-bg"
               }`}
             >
               <Icon
                 icon={tone === "never" ? Delete02Icon : Tick02Icon}
-                size={15}
+                size={tone === "never" ? 18 : 15}
                 className={tone === "never" ? "text-fg" : "text-info"}
               />
             </span>

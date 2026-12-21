@@ -8,6 +8,7 @@ import {
   File01Icon,
   Image01Icon,
   RefreshIcon,
+  Shield01Icon,
 } from "@hugeicons/core-free-icons";
 import { useEffect, useMemo, useState } from "react";
 import { DemoStates, FlowHeader, Page } from "@/components/flow";
@@ -15,6 +16,15 @@ import { ButtonLink, Icon } from "@/components/ui";
 import { statement1 } from "@/data/statement1";
 
 const TOTAL = statement1.length; // 151
+const pickFirst = (re: RegExp) => statement1.find((r) => re.test(r.narration))!;
+const showcase = [
+  /PAYSTACK\*CHOWDECK/,
+  /^NIP CHARGE/,
+  /^AIRTIME\/MTN/,
+  /BOLT\.EU/,
+  /CHIDI EZE/,
+  /IKEDC PREPAID/,
+].map(pickFirst);
 const FILE = "GTBank_Statement_Sep-Nov_2026.pdf";
 
 // Timeline in ms. The real read takes about a minute; the demo runs it in ~8s.
@@ -76,8 +86,8 @@ export function ReadView({ stopped }: { stopped: boolean }) {
         { title: "Deleted your statement", sub: t >= T.deleted ? `Statement deleted · ${deletedAt}` : "Waiting", s: st(T.sorted, T.deleted) },
       ];
 
-  // The six most recent lines read, newest at the bottom.
-  const shown = lines === 0 ? [] : statement1.slice(Math.max(0, lines - 6), lines);
+  // The six most recent lines read; when done, the six examples from the design.
+  const shown = done ? showcase : lines === 0 ? [] : statement1.slice(Math.max(0, lines - 6), lines);
 
   return (
     <Page>
@@ -85,7 +95,12 @@ export function ReadView({ stopped }: { stopped: boolean }) {
       <main className="flex flex-1 items-center justify-center px-6 py-16">
         <div className="w-full max-w-[1040px]">
           <div className="flex items-end justify-between gap-6">
-            <div>
+            <div className={done ? "relative pl-11" : ""}>
+              {done && (
+                <span className="absolute top-1.5 left-0 grid size-8 place-items-center rounded-full bg-success-bg">
+                  <Icon icon={CheckmarkCircle02Icon} size={20} className="text-success" />
+                </span>
+              )}
               <h1 className="t-display">
                 {stopped ? "We couldn’t finish reading" : done ? "All read. Your statement is gone." : "Reading your statement"}
               </h1>
@@ -111,7 +126,7 @@ export function ReadView({ stopped }: { stopped: boolean }) {
             <ol className="self-start rounded-2xl border border-hairline bg-surface px-4">
               {steps.map((s) => (
                 <li key={s.title + s.s} className="flex gap-3 border-b border-hairline py-3.5 last:border-b-0">
-                  <StepMark s={s.s} />
+                  <StepMark s={s.s} green={s.title.startsWith("Deleted") && s.s === "done" && !stopped} />
                   <div>
                     <p className={`t-small font-medium ${s.s === "todo" || s.s === "skipped" ? "text-fg-3" : ""}`}>{s.title}</p>
                     <p
@@ -125,7 +140,14 @@ export function ReadView({ stopped }: { stopped: boolean }) {
                               : "text-fg-2"
                       }`}
                     >
-                      {s.sub}
+                      {s.title.startsWith("Deleted") && s.s === "done" && !stopped ? (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-success-bg px-2 py-0.5">
+                          <Icon icon={Shield01Icon} size={12} className="text-success" />
+                          {s.sub}
+                        </span>
+                      ) : (
+                        s.sub
+                      )}
                     </p>
                   </div>
                 </li>
@@ -172,8 +194,8 @@ export function ReadView({ stopped }: { stopped: boolean }) {
   );
 }
 
-function StepMark({ s }: { s: "done" | "active" | "todo" | "failed" | "skipped" }) {
-  if (s === "done") return <Icon icon={CheckmarkCircle02Icon} size={20} className="mt-px shrink-0 text-fg" />;
+function StepMark({ s, green }: { s: "done" | "active" | "todo" | "failed" | "skipped"; green?: boolean }) {
+  if (s === "done") return <Icon icon={CheckmarkCircle02Icon} size={20} className={`mt-px shrink-0 ${green ? "text-success" : "text-fg"}`} />;
   if (s === "failed") return <Icon icon={AlertCircleIcon} size={20} className="mt-px shrink-0 text-danger" />;
   if (s === "active")
     return (
@@ -198,7 +220,9 @@ function Feed({ rows, lines, done }: { rows: typeof statement1; lines: number; d
           >
             <span className="t-mono w-[42%] truncate text-fg-3">{r.narration}</span>
             <Icon icon={ArrowRight02Icon} size={14} />
-            <span className="t-small flex-1 truncate font-medium">{r.name}</span>
+            <span className="t-small flex-1 truncate font-medium">
+              {r.tag === "Needs you" ? r.name.split(" ").slice(0, 2).join(" ") : r.name}
+            </span>
             <span
               className={`t-caption rounded-full px-2 py-0.5 ${
                 r.tag === "Needs you" ? "bg-pending-bg text-pending" : "bg-surface text-fg-2"

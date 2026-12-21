@@ -2,12 +2,12 @@
 
 import {
   Alert02Icon,
-  AlertCircleIcon,
   ArrowDown02Icon,
   ArrowRight02Icon,
   ArrowUp02Icon,
   CheckmarkCircle02Icon,
-  Image01Icon,
+  File01Icon,
+  Upload04Icon,
 } from "@hugeicons/core-free-icons";
 import { DemoStates, FlowHeader, Page, naira } from "@/components/flow";
 import { ButtonLink, Icon } from "@/components/ui";
@@ -58,7 +58,7 @@ export function CheckView({ state }: { state: CheckState }) {
     failed: "bg-danger-bg text-danger",
     incomplete: "bg-warning-bg text-warning",
   }[state];
-  const pillIcon = { passed: CheckmarkCircle02Icon, failed: AlertCircleIcon, incomplete: Alert02Icon }[state];
+  const pillIcon = { passed: CheckmarkCircle02Icon, failed: Alert02Icon, incomplete: Alert02Icon }[state];
 
   return (
     <Page>
@@ -77,7 +77,7 @@ export function CheckView({ state }: { state: CheckState }) {
             <Row label="Money in" sub={`${d.inN} credits`} value={naira(d.inV, 2)} icon="in" />
             <Row label="Money out" sub={`${d.outN} debits`} value={naira(d.outV, 2)} icon="out" />
             <div className="border-t border-hairline" />
-            <Row label="Closing balance, our sum" value={d.sum === null ? "—" : naira(d.sum, 2)} strong />
+            <Row label="Closing balance, our sum" value={d.sum === null ? "—" : naira(d.sum, 2)} strong valueCls={state === "failed" ? "text-danger" : ""} />
             <Row label="Closing balance on your statement" sub="30 Nov 2026" value={naira(closingStatement, 2)} strong tint />
             <div
               className={`flex items-center justify-between px-5 py-4 ${
@@ -90,30 +90,26 @@ export function CheckView({ state }: { state: CheckState }) {
           </div>
 
           {state === "failed" && (
-            <div className="mt-4 rounded-xl border border-danger-solid/40 p-4">
-              <p className="t-small font-medium">Where the balance breaks: page 3, between 12 Oct and 14 Oct</p>
-              <p className="t-small mt-1 text-fg-2">
-                The running balance jumps by ₦5,000.00 there. Check that page in your bank app, or download the
-                statement again.
-              </p>
+            <div className="mt-4 flex gap-3 rounded-xl bg-subtle p-4">
+              <Icon icon={File01Icon} size={18} className="mt-0.5 shrink-0" />
+              <div>
+                <p className="t-small font-medium">Where the balance breaks: page 3, between 12 Oct and 14 Oct</p>
+                <p className="t-small mt-1 text-fg-2">
+                  The running balance jumps by ₦5,000.00 there. Check that page in your bank app, or download the
+                  statement again.
+                </p>
+              </div>
             </div>
           )}
           {state === "incomplete" && (
-            <div className="mt-4 grid grid-cols-6 gap-2">
+            <div className="mt-4 flex gap-1.5">
               {[1, 2, 3, 4, 5, 6].map((p) => (
-                <div
+                <span
                   key={p}
-                  className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2.5 ${
-                    p > 4 ? "border-warning-solid bg-warning-bg" : "border-hairline"
-                  }`}
+                  className={`t-caption rounded-md px-2 py-1 ${p > 4 ? "bg-warning-bg text-warning" : "bg-subtle text-fg-2"}`}
                 >
-                  <Icon
-                    icon={p > 4 ? Image01Icon : CheckmarkCircle02Icon}
-                    size={16}
-                    className={p > 4 ? "text-warning" : "text-success"}
-                  />
-                  <span className={`t-caption ${p > 4 ? "text-warning" : "text-fg-2"}`}>Page {p}</span>
-                </div>
+                  Page {p}
+                </span>
               ))}
             </div>
           )}
@@ -131,15 +127,16 @@ export function CheckView({ state }: { state: CheckState }) {
             </>
           ) : (
             <>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <ButtonLink href="/upload" size="lg">
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <ButtonLink href="/upload" className="h-10">
+                  <Icon icon={Upload04Icon} size={16} className="text-on-primary" />
                   Upload the statement again
                 </ButtonLink>
-                <ButtonLink href="/first-read?incomplete=1" size="lg" variant="outline">
+                <ButtonLink href="/first-read?incomplete=1" variant="outline" className="h-10">
                   Continue anyway
                 </ButtonLink>
               </div>
-              <p className="t-caption mt-3 text-center text-fg-2">
+              <p className="t-caption mt-3 text-fg-2">
                 If you continue, your insights will carry a “may be incomplete” label.
               </p>
             </>
@@ -165,6 +162,7 @@ function Row({
   icon,
   strong,
   tint,
+  valueCls = "",
 }: {
   label: string;
   sub?: string;
@@ -172,6 +170,7 @@ function Row({
   icon?: "in" | "out";
   strong?: boolean;
   tint?: boolean;
+  valueCls?: string;
 }) {
   return (
     <div className={`flex items-center gap-3 px-5 py-4 ${tint ? "bg-hover" : ""}`}>
@@ -186,7 +185,7 @@ function Row({
         <p className={`t-small ${strong ? "font-medium" : ""}`}>{label}</p>
         {sub && <p className="t-caption text-fg-2">{sub}</p>}
       </div>
-      <span className={`t-small tnum ${strong ? "font-medium" : ""}`}>{value}</span>
+      <span className={`t-small tnum ${strong ? "font-medium" : ""} ${valueCls}`}>{value}</span>
     </div>
   );
 }
