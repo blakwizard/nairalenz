@@ -140,3 +140,6 @@ body {
 .t-label { font-size: 12px; line-height: 1.35; font-weight: 500; }
 .t-mono { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 12px; line-height: 1.4; }
 .tnum { font-variant-numeric: tabular-nums; }
+
+@keyframes grow { to { width: 100%; } }
+@keyframes rowin { from { opacity: 0; transform: translateY(8px); } }
