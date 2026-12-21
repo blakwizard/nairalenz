@@ -145,7 +145,7 @@ export default function Unlock() {
           )}
 
           {wrong && (
-            <div className="mt-5 rounded-xl bg-subtle p-4 text-left">
+            <div className="fade-in mt-5 rounded-xl bg-subtle p-4 text-left">
               <p className="t-small font-medium">Where people usually find it</p>
               <ul className="t-small mt-2.5 space-y-2">
                 {[

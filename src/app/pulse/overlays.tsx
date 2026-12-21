@@ -16,6 +16,7 @@ import {
   Tick02Icon,
   WhatsappIcon,
 } from "@hugeicons/core-free-icons";
+import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { naira } from "@/components/flow";
 import { Button, Icon } from "@/components/ui";
@@ -34,19 +35,35 @@ function useEsc(onClose: () => void) {
   }, [onClose]);
 }
 
-export function Sheet({ onClose, children, label }: { onClose: () => void; children: ReactNode; label: string }) {
+const DRAWER = [0.32, 0.72, 0, 1] as const;
+const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+export function Sheet({ onClose, children, label, enter = true }: { onClose: () => void; children: ReactNode; label: string; enter?: boolean }) {
   useEsc(onClose);
+  const reduce = useReducedMotion();
+  const off = reduce ? 0 : 40;
   return (
-    <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[3px]" onClick={onClose}>
-      <aside
+    <motion.div
+      className="fixed inset-0 z-50 bg-black/30 backdrop-blur-[3px]"
+      onClick={onClose}
+      initial={enter ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
+    >
+      <motion.aside
         role="dialog"
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
+        initial={enter ? { x: off, opacity: 0 } : false}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: off, opacity: 0 }}
+        transition={{ duration: 0.32, ease: DRAWER }}
         className="absolute top-2.5 right-2.5 bottom-2.5 flex w-[calc(100%-20px)] max-w-[520px] flex-col overflow-hidden rounded-[20px] bg-elevated shadow-[0_12px_32px_rgba(0,0,0,.12)]"
       >
         {children}
-      </aside>
-    </div>
+      </motion.aside>
+    </motion.div>
   );
 }
 
@@ -62,18 +79,30 @@ export function Modal({
   width?: number;
 }) {
   useEsc(onClose);
+  const reduce = useReducedMotion();
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/30 p-6 backdrop-blur-[3px]" onClick={onClose}>
-      <div
+    <motion.div
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/30 p-6 backdrop-blur-[3px]"
+      onClick={onClose}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
+    >
+      <motion.div
         role="dialog"
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
+        initial={{ opacity: 0, scale: reduce ? 1 : 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: reduce ? 1 : 0.96 }}
+        transition={{ duration: 0.22, ease: EASE_OUT }}
         className="w-full rounded-[28px] bg-elevated p-10 shadow-[0_16px_40px_rgba(0,0,0,.16)]"
         style={{ maxWidth: width }}
       >
         {children}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -108,6 +137,10 @@ export function DrillDown({
 }) {
   const session = useSession();
   const [open, setOpen] = useState<Row | null>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    opened.current = true;
+  }, []);
   const rows = useMemo(() => rowsIn(category, session, period, stmt), [category, session, period, stmt]);
   const p = useMemo(() => buildPulse(session, period, stmt), [session, period, stmt]);
   const total = rows.reduce((a, r) => a + r.debit, 0);
@@ -132,7 +165,7 @@ export function DrillDown({
   if (open) return <TxnDetail row={open} back={() => setOpen(null)} onClose={onClose} category={category} stmt={stmt} />;
 
   return (
-    <Sheet onClose={onClose} label={category}>
+    <Sheet onClose={onClose} label={category} enter={!opened.current}>
       <div className="flex items-start gap-3 border-b border-hairline px-7 pt-7 pb-5">
         <div className="flex-1">
           <h2 className="t-heading" aria-live="polite">{category}</h2>
@@ -164,7 +197,7 @@ export function DrillDown({
         )}
         <CloseBtn onClick={onClose} />
       </div>
-      <div ref={scroller} className="flex-1 overflow-y-auto px-7 py-6">
+      <div ref={scroller} key={category} className="fade-in flex-1 overflow-y-auto px-7 py-6">
         <div className="flex items-end gap-4">
           <div className="flex-1">
             <p className="t-display tnum">{naira(total)}</p>
@@ -277,7 +310,7 @@ function TxnDetail({ row, back, onClose, category, stmt }: { row: Row; back: () 
   }
 
   return (
-    <Sheet onClose={onClose} label={row.name}>
+    <Sheet onClose={onClose} label={row.name} enter={false}>
       <div className="flex items-center gap-3 border-b border-hairline px-7 py-5">
         <button onClick={back} aria-label={`Back to ${category}`} className="grid size-9 cursor-pointer place-items-center rounded-lg bg-subtle hover:bg-hairline">
           <Icon icon={ArrowLeft02Icon} size={18} className="text-fg" />
@@ -285,7 +318,7 @@ function TxnDetail({ row, back, onClose, category, stmt }: { row: Row; back: () 
         <span className="t-small flex-1 text-fg-2">{category}</span>
         <CloseBtn onClick={onClose} />
       </div>
-      <div className="flex-1 overflow-y-auto px-7 py-7">
+      <div className="page-enter flex-1 overflow-y-auto px-7 py-7">
         <h2 className="t-title">{row.name}</h2>
         <p className="t-body mt-1 text-fg-2">
           {naira(row.debit)} · {day(row.date)} {row.date.slice(-4)} · {/POS|WEB/.test(row.narration) ? "card payment" : "transfer"}
@@ -518,7 +551,7 @@ export function SaveFlow({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} label="Save your labels">
       {step === "ask" && (
-        <div className="text-center">
+        <div className="fade-in text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-success-bg">
             <Icon icon={Shield01Icon} size={24} className="text-success" />
           </span>
@@ -565,7 +598,7 @@ export function SaveFlow({ onClose }: { onClose: () => void }) {
         />
       )}
       {step === "saved" && (
-        <div className="text-center">
+        <div className="fade-in text-center">
           <span className="mx-auto grid size-14 place-items-center rounded-full bg-success-bg">
             <Icon icon={CheckmarkCircle02Icon} size={24} className="text-success" />
           </span>

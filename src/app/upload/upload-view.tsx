@@ -54,7 +54,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
 
   return (
     <Page>
-      <FlowHeader step="Step 1 of 3 · Upload" back="/privacy" />
+      <FlowHeader step="Step 1 of 3 · Upload" back={returning ? undefined : "/privacy"} />
       <input ref={input} type="file" accept=".pdf,.csv,.xlsx,.xls" hidden onChange={onFile} />
       <main className="flex flex-1 items-center justify-center px-6 py-16">
         <div className="w-full max-w-[640px]">
@@ -92,7 +92,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
                 </Button>
               </div>
             ) : (
-              <FileCard file={fileMeta ?? files[state]} border={state === "unsupported" ? "warning" : state === "toolarge" ? "danger" : "none"} onRemove={reset}>
+              <FileCard key={state} file={fileMeta ?? files[state]} border={state === "unsupported" ? "warning" : state === "toolarge" ? "danger" : "none"} onRemove={reset}>
                 <Status state={state} />
               </FileCard>
             )}
@@ -216,7 +216,7 @@ function FileCard({
 }) {
   const b = { none: "border-hairline", warning: "border-warning-solid", danger: "border-danger-solid" }[border];
   return (
-    <div className={`overflow-hidden rounded-xl border bg-surface ${b}`}>
+    <div className={`pop-in overflow-hidden rounded-xl border bg-surface ${b}`}>
       <div className="flex items-center gap-3.5 px-4 py-4">
         <span className="grid size-11 place-items-center rounded-[10px] bg-subtle">
           <Icon icon={File01Icon} size={22} className="text-fg" />
@@ -339,12 +339,12 @@ const steps = [
 function HelpDrawer({ onClose, onPick }: { onClose: () => void; onPick: () => void }) {
   const [bank, setBank] = useState("GTBank");
   return (
-    <div className="fixed inset-0 z-50 bg-black/30" onClick={onClose}>
+    <div className="backdrop-in fixed inset-0 z-50 bg-black/30" onClick={onClose}>
       <aside
         role="dialog"
         aria-label="Get your statement"
         onClick={(e) => e.stopPropagation()}
-        className="absolute top-2.5 right-2.5 bottom-2.5 flex w-[calc(100%-20px)] max-w-[520px] flex-col gap-6 overflow-y-auto rounded-[20px] bg-elevated p-8 shadow-[0_12px_32px_rgba(0,0,0,.12)]"
+        className="sheet-in absolute top-2.5 right-2.5 bottom-2.5 flex w-[calc(100%-20px)] max-w-[520px] flex-col gap-6 overflow-y-auto rounded-[20px] bg-elevated p-8 shadow-[0_12px_32px_rgba(0,0,0,.12)]"
       >
         <div className="flex items-start gap-3">
           <div className="flex-1">

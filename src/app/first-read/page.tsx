@@ -29,7 +29,7 @@ function FirstTimeRead() {
     <Page>
       <FlowHeader step="Step 3 of 3 · Clarify" back={false} />
       <main className="flex flex-1 justify-center px-6 py-16">
-        <div className="w-full max-w-[800px]">
+        <div className="stagger w-full max-w-[800px]">
           <h1 className="t-display">Here’s what we found, Tobi.</h1>
           <p className="t-lead mt-2 text-fg-2">GTBank · Tobiloba Grace Adeleke ····4417 · 1 Sep – 30 Nov 2026</p>
 

@@ -88,7 +88,7 @@ export function CheckView({ state }: { state: CheckState }) {
           <h1 className="t-display mt-4">{c.title}</h1>
           <p className="t-body mt-2 text-fg-2">{c.body}</p>
 
-          <div className="mt-7 overflow-hidden rounded-2xl border border-hairline bg-surface">
+          <div className="stagger mt-7 overflow-hidden rounded-2xl border border-hairline bg-surface">
             <Row label="Opening balance" sub={st.opening} value={naira(opening, 2)} />
             <Row label="Money in" sub={`${d.inN} credits`} value={naira(d.inV, 2)} icon="in" />
             <Row label="Money out" sub={`${d.outN} debits`} value={naira(d.outV, 2)} icon="out" />

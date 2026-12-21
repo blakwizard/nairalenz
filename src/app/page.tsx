@@ -40,7 +40,7 @@ export default function Intro() {
       </header>
 
       <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-16 px-6 py-6 lg:grid-cols-[520px_1fr] lg:gap-20">
-        <section className="py-10">
+        <section className="stagger py-10">
           <h1 className="t-display-xl">See where your naira really went.</h1>
           <p className="t-lead mt-5 text-fg-2">
             Upload a bank statement. We clean up every line, ask you about the ones we can’t
@@ -83,7 +83,7 @@ function HeroCard() {
         sizes="600px"
         className="scale-110 object-cover blur-[24px] dark:opacity-20"
       />
-      <div className="relative w-full space-y-5">
+      <div className="stagger relative w-full space-y-5">
         {/* Raw line */}
         <div className="rounded-2xl border border-dashed border-white/80 bg-white/45 px-5 py-4 backdrop-blur-xl dark:border-white/15 dark:bg-white/5">
           <p className="t-mono uppercase tracking-wide text-fg-3">Your statement says</p>

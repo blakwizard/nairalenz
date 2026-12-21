@@ -49,7 +49,7 @@ type BtnProps = {
 };
 
 const btnBase =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40 disabled:pointer-events-none cursor-pointer";
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40 disabled:pointer-events-none cursor-pointer";
 const btnVariant = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "bg-subtle text-fg hover:bg-hairline",

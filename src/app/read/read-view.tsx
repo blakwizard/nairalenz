@@ -204,7 +204,12 @@ export function ReadView({ stopped }: { stopped: boolean }) {
 }
 
 function StepMark({ s, green }: { s: "done" | "active" | "todo" | "failed" | "skipped"; green?: boolean }) {
-  if (s === "done") return <Icon icon={CheckmarkCircle02Icon} size={20} className={`mt-px shrink-0 ${green ? "text-success" : "text-fg"}`} />;
+  if (s === "done")
+    return (
+      <span className="pop-in mt-px shrink-0">
+        <Icon icon={CheckmarkCircle02Icon} size={20} className={green ? "text-success" : "text-fg"} />
+      </span>
+    );
   if (s === "failed") return <Icon icon={AlertCircleIcon} size={20} className="mt-px shrink-0 text-danger" />;
   if (s === "active")
     return (

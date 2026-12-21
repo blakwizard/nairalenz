@@ -143,3 +143,35 @@ body {
 
 @keyframes grow { to { width: 100%; } }
 @keyframes rowin { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Motion (Emil Kowalski curves) ---------- */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(0.9); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes modal-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes bar-in { from { clip-path: inset(0 100% 0 0 round 999px); } }
+
+/* "backwards" fill: no transform is left behind once done, so fixed children aren't trapped */
+.page-enter { animation: enter 320ms var(--ease-out) backwards; }
+.stagger > * { animation: enter 380ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.stagger > :nth-child(2) { --i: 1; } .stagger > :nth-child(3) { --i: 2; } .stagger > :nth-child(4) { --i: 3; }
+.stagger > :nth-child(5) { --i: 4; } .stagger > :nth-child(6) { --i: 5; } .stagger > :nth-child(7) { --i: 6; }
+.stagger > :nth-child(8) { --i: 7; } .stagger > :nth-child(n + 9) { --i: 8; }
+.fade-in { animation: fade 200ms var(--ease-out) backwards; }
+.pop-in { animation: pop 200ms var(--ease-out) backwards; }
+.sheet-in { animation: sheet-in 320ms var(--ease-drawer) backwards; }
+.modal-in { animation: modal-in 220ms var(--ease-out) backwards; }
+.backdrop-in { animation: fade 200ms var(--ease-out) backwards; }
+/* Bars: clip-path keeps rounded ends intact while they grow, and transitions to new values */
+.bar { transition: clip-path 450ms var(--ease-out); animation: bar-in 600ms var(--ease-out) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .stagger > *, .sheet-in, .modal-in, .pop-in { animation-name: fade; }
+  .bar { animation: none; transition: none; }
+}

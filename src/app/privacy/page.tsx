@@ -34,7 +34,7 @@ export default function Declaration() {
     <Page>
       <FlowHeader back="/" />
       <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="w-full max-w-[800px] text-center">
+        <div className="stagger w-full max-w-[800px] text-center">
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-success-bg">
             <Icon icon={Shield01Icon} size={26} className="text-success" />
           </div>
@@ -107,12 +107,12 @@ function Column({
 
 function PrivacyNote({ onClose }: { onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-6" onClick={onClose}>
+    <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-black/30 p-6" onClick={onClose}>
       <div
         role="dialog"
         aria-label="Privacy note"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[520px] rounded-3xl bg-elevated p-8 text-left shadow-[0_16px_40px_rgba(0,0,0,.16)]"
+        className="modal-in w-full max-w-[520px] rounded-3xl bg-elevated p-8 text-left shadow-[0_16px_40px_rgba(0,0,0,.16)]"
       >
         <div className="flex items-start justify-between">
           <h2 className="t-title">Privacy note</h2>

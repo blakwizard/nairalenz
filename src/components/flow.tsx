@@ -19,7 +19,7 @@ export function FlowHeader({ step, back, backLabel = "Back" }: { step?: string; 
         <div>
           {back !== false && (
             <button
-              onClick={() => (back ? router.push(back) : router.back())}
+              onClick={() => (back ? router.push(back) : window.history.length > 1 ? router.back() : router.push("/"))}
               className="t-small inline-flex cursor-pointer items-center gap-2 rounded-lg py-2 pr-2 hover:text-fg-2"
             >
               <Icon icon={ArrowLeft02Icon} size={18} className="text-fg" />

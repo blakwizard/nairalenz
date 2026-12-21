@@ -16,6 +16,7 @@ import {
   Stamp01Icon,
   Upload04Icon,
 } from "@hugeicons/core-free-icons";
+import { AnimatePresence } from "motion/react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -116,7 +117,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1200px] px-6 pt-12 pb-20">
+      <main className="stagger mx-auto max-w-[1200px] px-6 pt-12 pb-20">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -265,9 +266,9 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
                     <span className={`t-small ${unclearRow ? "font-medium text-warning" : ""}`}>{c.name}</span>
                     <span className="h-2">
                       <span
-                        className="block h-full rounded-full"
+                        className="bar block h-full rounded-full"
                         style={{
-                          width: `${Math.max(1.5, (c.value / Math.max(top, max)) * 100)}%`,
+                          clipPath: `inset(0 ${100 - Math.max(1.5, (c.value / Math.max(top, max)) * 100)}% 0 0 round 999px)`,
                           background: unclearRow
                             ? "repeating-linear-gradient(90deg, var(--warning-solid) 0 6px, transparent 6px 9px)"
                             : (catColor[c.name] ?? "var(--cat-other)"),
@@ -375,18 +376,21 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         </div>
       </main>
 
-      {drill && (
-        <DrillDown
-          category={drill}
-          period={period}
-          stmt={viewStmt}
-          onClose={() => setDrill(null)}
-          categories={p.categories.map((c) => c.name)}
-          onNavigate={setDrill}
-        />
-      )}
-      {overlay === "export" && <ExportModal onClose={() => setOverlay(null)} stmt={viewStmt} />}
-      {overlay === "save" && <SaveFlow onClose={() => setOverlay(null)} />}
+      <AnimatePresence>
+        {drill && (
+          <DrillDown
+            key="drill"
+            category={drill}
+            period={period}
+            stmt={viewStmt}
+            onClose={() => setDrill(null)}
+            categories={p.categories.map((c) => c.name)}
+            onNavigate={setDrill}
+          />
+        )}
+        {overlay === "export" && <ExportModal key="export" onClose={() => setOverlay(null)} stmt={viewStmt} />}
+        {overlay === "save" && <SaveFlow key="save" onClose={() => setOverlay(null)} />}
+      </AnimatePresence>
 
       <DemoStates
         current={clear ? "clear" : "unclear"}
@@ -431,7 +435,7 @@ function Kpi({
         {mark && <span className="h-3.5 w-[3px] rounded-full" style={{ background: mark }} />}
         {label}
       </p>
-      <p className={`t-display mt-2 tnum ${valueCls}`}>{value}</p>
+      <p key={value} className={`fade-in t-display mt-2 tnum ${valueCls}`}>{value}</p>
       <p className={`t-caption mt-2 truncate tracking-[-0.01em] ${subCls || "text-fg-2"}`} title={sub}>{sub}</p>
     </div>
   );

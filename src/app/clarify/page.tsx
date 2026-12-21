@@ -71,7 +71,7 @@ export default function Clarify() {
 
           <div>
             {lastQ && last && !done && (
-              <div className="mb-4 flex items-center gap-2.5 rounded-xl bg-success-bg px-4 py-3 text-success">
+              <div key={last.id} className="pop-in mb-4 flex items-center gap-2.5 rounded-xl bg-success-bg px-4 py-3 text-success">
                 <Icon icon={CheckmarkCircle02Icon} size={18} className="text-success" />
                 <span className="t-small flex-1">
                   {lastQ.kind === "passon"
@@ -135,8 +135,8 @@ function Rail({
       <p className="t-title mt-2 tnum">{pct}% clear</p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-hairline">
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ease-out ${complete ? "bg-success-solid" : "bg-primary"}`}
-          style={{ width: `${pct}%` }}
+          className={`bar h-full rounded-full ${complete ? "bg-success-solid" : "bg-primary"}`}
+          style={{ clipPath: `inset(0 ${100 - pct}% 0 0 round 999px)` }}
         />
       </div>
       <p className="t-small mt-3 text-fg-2">
@@ -204,7 +204,7 @@ function QuestionCard({
   const options = useMemo(() => q.options, [q]);
 
   return (
-    <section className="rounded-2xl border border-hairline bg-surface p-7">
+    <section className="page-enter rounded-2xl border border-hairline bg-surface p-7">
       <div className="flex items-center gap-4">
         <Avatar initials={q.initials} tone={q.tone} size={48} />
         <div className="flex-1">
@@ -291,7 +291,7 @@ function AllClear({ answers, questions, returning }: { answers: Record<string, s
   const allClear = skipped.length === 0;
   const unclear = skipped.reduce((s, x) => s + x.settles, 0);
   return (
-    <section className="rounded-2xl border border-hairline bg-surface p-7">
+    <section className="page-enter rounded-2xl border border-hairline bg-surface p-7">
       <div className="flex items-center gap-4">
         <span className={`grid size-12 place-items-center rounded-full ${allClear ? "bg-success-bg" : "bg-subtle"}`}>
           <Icon icon={CheckmarkCircle02Icon} size={24} className={allClear ? "text-success" : "text-fg"} />
