@@ -14,8 +14,13 @@ export function ThemeToggle() {
     const el = document.documentElement;
     if (next) el.dataset.theme = "dark";
     else delete el.dataset.theme;
-    // Chrome can skip repainting inherited text colour on theme switch.
-    // Forcing a full restyle makes every element pick up the new tokens.
+    // Chrome can keep stale theme colours, including rules that only apply on
+    // :hover. Switching every stylesheet off and on in the same frame forces it
+    // to re-match all rules against the new theme; nothing paints in between.
+    const sheets = Array.from(document.styleSheets);
+    sheets.forEach((sh) => (sh.disabled = true));
+    void el.offsetHeight;
+    sheets.forEach((sh) => (sh.disabled = false));
     el.style.display = "none";
     void el.offsetHeight;
     el.style.display = "";

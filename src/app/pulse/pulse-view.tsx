@@ -105,7 +105,7 @@ export function PulseView({ demo }: { demo?: string }) {
                   aria-selected={period === x.key}
                   onClick={() => setPeriod(x.key)}
                   className={`t-small h-8 cursor-pointer rounded-lg px-3 ${
-                    period === x.key ? "bg-surface font-medium shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-fg-2 hover:text-fg"
+                    period === x.key ? "bg-surface font-medium shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-fg-2 hover:bg-hairline/60 hover:text-fg"
                   }`}
                 >
                   {x.label}
@@ -123,8 +123,8 @@ export function PulseView({ demo }: { demo?: string }) {
             value={naira(clear ? p.moneyIn : p.knownIn)}
             sub={
               clear || !p.unclearIn
-                ? p.sideIncome
-                  ? `Salary ${naira(p.salary)} + side income ${naira(p.sideIncome)}`
+                ? p.moneyIn - p.salary > 0
+                  ? `Salary ${naira(p.salary)} + ${p.sideIncome ? "side income" : "other"} ${naira(p.moneyIn - p.salary)}`
                   : `Salary ${naira(p.salary)}`
                 : `+${naira(p.unclearIn)} we couldn’t place`
             }
@@ -355,7 +355,7 @@ function Kpi({
         {label}
       </p>
       <p className={`t-display mt-2 tnum ${valueCls}`}>{value}</p>
-      <p className={`t-caption mt-2 ${subCls || "text-fg-2"}`}>{sub}</p>
+      <p className={`t-caption mt-2 truncate tracking-[-0.01em] ${subCls || "text-fg-2"}`} title={sub}>{sub}</p>
     </div>
   );
 }
