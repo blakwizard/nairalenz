@@ -26,12 +26,18 @@ export default function Unlock() {
   const [pw, setPw] = useState("");
   const [show, setShow] = useState(false);
   const [state, setState] = useState<"enter" | "wrong" | "unlocked">("enter");
+  const [page, setPage] = useState(1);
 
+  // Once unlocked, count through the 6 pages, then hand over to Reading.
   useEffect(() => {
     if (state !== "unlocked") return;
-    const t = setTimeout(() => router.push("/read"), 1600);
+    if (page < 6) {
+      const t = setTimeout(() => setPage((p) => p + 1), 320);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => router.push("/read"), 450);
     return () => clearTimeout(t);
-  }, [state, router]);
+  }, [state, page, router]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -114,9 +120,14 @@ export default function Unlock() {
           {unlocked ? (
             <div className="mt-4 text-left">
               <div className="h-[3px] overflow-hidden rounded-full bg-subtle">
-                <div className="h-full w-1/6 animate-[grow_1.6s_ease-out_forwards] rounded-full bg-primary" />
+                <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+                style={{ width: `${(page / 6) * 100}%` }}
+              />
               </div>
-              <p className="t-caption mt-2 text-fg-2">Reading page 1 of 6</p>
+              <p className="t-caption mt-2 tnum text-fg-2" aria-live="polite">
+                {page < 6 ? `Reading page ${page} of 6` : "All 6 pages open"}
+              </p>
             </div>
           ) : (
             <>

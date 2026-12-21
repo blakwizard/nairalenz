@@ -382,8 +382,8 @@ function HelpDrawer({ onClose, onPick }: { onClose: () => void; onPick: () => vo
             </p>
           </div>
         </div>
-        <div className="flex gap-3">
-          <Icon icon={Mail01Icon} size={18} className="mt-0.5" />
+        <div className="flex items-center gap-3 px-4">
+          <Icon icon={Mail01Icon} size={18} className="shrink-0 text-fg" />
           <div>
             <p className="t-small font-medium">Can’t find it in the app?</p>
             <p className="t-small text-fg-2">
