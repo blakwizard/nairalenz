@@ -175,3 +175,14 @@ body {
   .page-enter, .stagger > *, .sheet-in, .modal-in, .pop-in { animation-name: fade; }
   .bar { animation: none; transition: none; }
 }
+
+/* Chrome can hold stale theme variables for state-dependent rules (hover, peer, group).
+   Pin the high-contrast ones to literal values per theme so text never vanishes. */
+.hover\:text-fg:hover, .group:hover .group-hover\:text-fg { color: #0a0a0a; }
+[data-theme="dark"] .hover\:text-fg:hover, [data-theme="dark"] .group:hover .group-hover\:text-fg { color: #fafafa; }
+.bg-primary { background-color: #0a0a0a; }
+.hover\:bg-primary-hover:hover { background-color: #262626; }
+.text-on-primary { color: #fafafa; }
+[data-theme="dark"] .bg-primary { background-color: #fafafa; }
+[data-theme="dark"] .hover\:bg-primary-hover:hover { background-color: #e5e5e5; }
+[data-theme="dark"] .text-on-primary { color: #0a0a0a; }

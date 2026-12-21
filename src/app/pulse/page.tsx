@@ -1,18 +1,20 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { PulseSkeleton } from "@/components/skeleton";
 import { PulseView } from "./pulse-view";
 
-async function View({ searchParams }: { searchParams: PageProps<"/pulse">["searchParams"] }) {
-  const { demo, state, open } = await searchParams;
-  // "?state=unclear" comes from "Skip to my insights": the session already holds the truth,
-  // so it needs no special handling. "?demo=" is the Demo states shortcut.
-  void state;
-  return <PulseView demo={typeof demo === "string" ? demo : undefined} open={typeof open === "string" ? open : undefined} />;
+function View() {
+  const q = useSearchParams();
+  // "?state=unclear" (from "Skip to my insights") needs no handling: the session already holds the truth.
+  return <PulseView demo={q.get("demo") ?? undefined} open={q.get("open") ?? undefined} />;
 }
 
-export default function PulsePage({ searchParams }: PageProps<"/pulse">) {
+export default function PulsePage() {
   return (
-    <Suspense>
-      <View searchParams={searchParams} />
+    <Suspense fallback={<PulseSkeleton />}>
+      <View />
     </Suspense>
   );
 }

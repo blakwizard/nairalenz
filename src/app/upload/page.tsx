@@ -1,18 +1,22 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { FlowSkeleton } from "@/components/skeleton";
 import { UploadView, type UploadState } from "./upload-view";
 
 const valid: UploadState[] = ["empty", "locked", "payslip", "scan", "unsupported", "toolarge"];
 
-async function View({ searchParams }: { searchParams: PageProps<"/upload">["searchParams"] }) {
-  const { state, own } = await searchParams;
-  const s = valid.includes(state as UploadState) ? (state as UploadState) : "empty";
-  return <UploadView state={s} own={own === "1"} />;
+function View() {
+  const q = useSearchParams();
+  const state = q.get("state") as UploadState;
+  return <UploadView state={valid.includes(state) ? state : "empty"} own={q.get("own") === "1"} />;
 }
 
-export default function UploadPage({ searchParams }: PageProps<"/upload">) {
+export default function UploadPage() {
   return (
-    <Suspense>
-      <View searchParams={searchParams} />
+    <Suspense fallback={<FlowSkeleton />}>
+      <View />
     </Suspense>
   );
 }

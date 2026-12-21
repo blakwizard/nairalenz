@@ -1,16 +1,19 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { FlowSkeleton } from "@/components/skeleton";
 import { CheckView, type CheckState } from "./check-view";
 
-async function View({ searchParams }: { searchParams: PageProps<"/check">["searchParams"] }) {
-  const { state } = await searchParams;
-  const s: CheckState = state === "failed" || state === "incomplete" ? state : "passed";
-  return <CheckView state={s} />;
+function View() {
+  const s = useSearchParams().get("state");
+  return <CheckView state={s === "failed" || s === "incomplete" ? s : "passed"} />;
 }
 
-export default function CheckPage({ searchParams }: PageProps<"/check">) {
+export default function CheckPage() {
   return (
-    <Suspense>
-      <View searchParams={searchParams} />
+    <Suspense fallback={<FlowSkeleton />}>
+      <View />
     </Suspense>
   );
 }
