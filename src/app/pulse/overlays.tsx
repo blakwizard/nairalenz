@@ -3,6 +3,7 @@
 import {
   AlertCircleIcon,
   ArrowDown01Icon,
+  ArrowUp01Icon,
   ArrowLeft02Icon,
   Calendar03Icon,
   Cancel01Icon,
@@ -88,7 +89,20 @@ const monthName: Record<string, string> = { Sep: "September", Oct: "October", No
 const day = (d: string) => `${d.slice(0, 2).replace(/^0/, "")} ${d.slice(3, 6)}`;
 const periodLabel = (p: Period) => (p === "all" ? "Sep – Nov 2026" : `${monthName[p]} 2026`);
 
-export function DrillDown({ category, period, onClose }: { category: string; period: Period; onClose: () => void }) {
+export function DrillDown({
+  category,
+  period,
+  onClose,
+  categories = [],
+  onNavigate,
+}: {
+  category: string;
+  period: Period;
+  onClose: () => void;
+  /** Category order as listed in "Where it went", for the up/down arrows */
+  categories?: string[];
+  onNavigate?: (c: string) => void;
+}) {
   const session = useSession();
   const [open, setOpen] = useState<Row | null>(null);
   const rows = useMemo(() => rowsIn(category, session, period), [category, session, period]);
@@ -98,6 +112,13 @@ export function DrillDown({ category, period, onClose }: { category: string; per
   const maxM = Math.max(...months.map((x) => x.v), 1);
   const color = category === UNCLEAR ? "var(--warning-solid)" : (catColor[category] ?? "var(--text-tertiary)");
   const chowdeck = rows.some((r) => r.name === "Chowdeck");
+  const i = categories.indexOf(category);
+  const prev = i > 0 ? categories[i - 1] : null;
+  const next = i >= 0 && i < categories.length - 1 ? categories[i + 1] : null;
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [category]);
 
   // When a change moves the last row out, close the panel.
   useEffect(() => {
@@ -110,14 +131,36 @@ export function DrillDown({ category, period, onClose }: { category: string; per
     <Sheet onClose={onClose} label={category}>
       <div className="flex items-start gap-3 border-b border-hairline px-7 pt-7 pb-5">
         <div className="flex-1">
-          <h2 className="t-heading">{category}</h2>
+          <h2 className="t-heading" aria-live="polite">{category}</h2>
           <p className="t-small text-fg-2">
             {rows.length} payment{rows.length === 1 ? "" : "s"} · {periodLabel(period)}
           </p>
         </div>
+        {onNavigate && categories.length > 1 && (
+          <div className="mr-1 flex items-center">
+            <button
+              onClick={() => prev && onNavigate(prev)}
+              disabled={!prev}
+              aria-label={prev ? `Previous category: ${prev}` : "No previous category"}
+              title={prev ?? undefined}
+              className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-subtle disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+            >
+              <Icon icon={ArrowUp01Icon} size={18} />
+            </button>
+            <button
+              onClick={() => next && onNavigate(next)}
+              disabled={!next}
+              aria-label={next ? `Next category: ${next}` : "No next category"}
+              title={next ?? undefined}
+              className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-subtle disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+            >
+              <Icon icon={ArrowDown01Icon} size={18} />
+            </button>
+          </div>
+        )}
         <CloseBtn onClick={onClose} />
       </div>
-      <div className="flex-1 overflow-y-auto px-7 py-6">
+      <div ref={scroller} className="flex-1 overflow-y-auto px-7 py-6">
         <div className="flex items-end gap-4">
           <div className="flex-1">
             <p className="t-display tnum">{naira(total)}</p>

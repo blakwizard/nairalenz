@@ -330,7 +330,15 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         </div>
       </main>
 
-      {drill && <DrillDown category={drill} period={period} onClose={() => setDrill(null)} />}
+      {drill && (
+        <DrillDown
+          category={drill}
+          period={period}
+          onClose={() => setDrill(null)}
+          categories={p.categories.map((c) => c.name)}
+          onNavigate={setDrill}
+        />
+      )}
       {overlay === "export" && <ExportModal onClose={() => setOverlay(null)} />}
       {overlay === "save" && <SaveFlow onClose={() => setOverlay(null)} />}
 
