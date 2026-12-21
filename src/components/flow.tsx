@@ -14,7 +14,7 @@ export const naira = (n: number, dp = 0) =>
 export function FlowHeader({ step, back, backLabel = "Back" }: { step?: string; back?: string | false; backLabel?: string }) {
   const router = useRouter();
   return (
-    <header className="mx-auto w-full max-w-[1200px] px-6">
+    <header className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
       <div className="grid h-20 grid-cols-[1fr_auto_1fr] items-center border-b border-hairline">
         <div>
           {back !== false && (
@@ -23,13 +23,20 @@ export function FlowHeader({ step, back, backLabel = "Back" }: { step?: string; 
               className="t-small inline-flex cursor-pointer items-center gap-2 rounded-lg py-2 pr-2 hover:text-fg-2"
             >
               <Icon icon={ArrowLeft02Icon} size={18} className="text-fg" />
-              {backLabel}
+              <span className="hidden sm:inline">{backLabel}</span>
             </button>
           )}
         </div>
         <Brand />
         <div className="flex items-center justify-end gap-3">
-          {step && <span className="t-small text-fg-2">{step}</span>}
+          {step && (
+            <>
+              <span className="t-small hidden text-fg-2 lg:inline">{step}</span>
+              <span className="t-caption text-fg-2 tnum lg:hidden" aria-hidden>
+                {/Step (\d) of (\d)/.test(step) ? step.replace(/.*Step (\d) of (\d).*/, "$1/$2") : ""}
+              </span>
+            </>
+          )}
           <ThemeToggle />
         </div>
       </div>
@@ -59,9 +66,9 @@ export function DemoStates({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <div className="fixed right-5 bottom-5 z-40 flex flex-col items-end gap-2">
+    <div className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2 sm:right-5 sm:bottom-5">
       {open && (
-        <div className="w-72 rounded-2xl border border-hairline bg-elevated p-2 shadow-[0_12px_32px_rgba(0,0,0,.12)]">
+        <div className="w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-hairline bg-elevated p-2 shadow-[0_12px_32px_rgba(0,0,0,.12)]">
           <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2">
             <p className="t-label text-fg-3 uppercase">Demo · other states</p>
             <button onClick={() => setOpen(false)} aria-label="Close" className="cursor-pointer">
@@ -85,10 +92,10 @@ export function DemoStates({
       )}
       <button
         onClick={() => setOpen((o) => !o)}
-        className="t-small inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-hairline bg-elevated px-4 shadow-[0_4px_16px_rgba(0,0,0,.08)] hover:bg-subtle"
+        className="t-small inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-hairline bg-elevated px-3 sm:px-4 shadow-[0_4px_16px_rgba(0,0,0,.08)] hover:bg-subtle"
       >
         <Icon icon={TestTube01Icon} size={16} className="text-fg" />
-        Demo states
+        <span className="hidden sm:inline">Demo states</span>
       </button>
     </div>
   );

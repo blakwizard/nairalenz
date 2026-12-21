@@ -101,9 +101,9 @@ export function ReadView({ stopped }: { stopped: boolean }) {
   return (
     <Page>
       <FlowHeader step="Step 2 of 3 · Read" back={false} />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="w-full max-w-[1040px]">
-          <div className="flex items-end justify-between gap-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 sm:gap-6">
             <div className={done ? "relative pl-11" : ""}>
               {done && (
                 <span className="absolute top-1.5 left-0 grid size-8 place-items-center rounded-full bg-success-bg">
@@ -122,7 +122,7 @@ export function ReadView({ stopped }: { stopped: boolean }) {
               </p>
             </div>
             <span
-              className={`t-caption inline-flex shrink-0 items-center gap-2 rounded-full bg-subtle px-3 py-1.5 ${
+              className={`t-caption inline-flex max-w-full items-center gap-2 truncate rounded-full bg-subtle px-3 py-1.5 ${
                 done || stopped ? "text-fg-3 line-through" : ""
               }`}
             >
@@ -166,7 +166,7 @@ export function ReadView({ stopped }: { stopped: boolean }) {
             {stopped ? <WhyStopped /> : <Feed rows={shown} lines={lines} done={done} total={TOTAL} />}
           </div>
 
-          <div className="mt-6 flex items-center gap-4">
+          <div className="mt-6 flex flex-wrap items-center gap-4">
             {stopped ? (
               <>
                 <ButtonLink href="/upload" size="lg">
@@ -232,7 +232,7 @@ function Feed({ rows, lines, done, total: TOTAL }: { rows: typeof statement1; li
             style={{ opacity: i === 0 && rows.length === 6 && !done ? 0.45 : 1 }}
             className="flex h-12 animate-[rowin_.2s_ease-out] items-center gap-3 border-t border-hairline px-1"
           >
-            <span className="t-mono w-[42%] truncate text-fg-3">{r.narration}</span>
+            <span className="t-mono hidden w-[42%] truncate text-fg-3 sm:block">{r.narration}</span>
             <Icon icon={ArrowRight02Icon} size={14} />
             <span className="t-small flex-1 truncate font-medium">
               {r.tag === "Needs you" ? r.name.split(" ").slice(0, 2).join(" ") : r.name}
@@ -255,7 +255,7 @@ function WhyStopped() {
   return (
     <div className="space-y-4 rounded-2xl bg-subtle p-5">
       <p className="t-label text-fg-3 uppercase">Why it stopped</p>
-      <div className="grid grid-cols-6 gap-2">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {[1, 2, 3, 4, 5, 6].map((p) => (
           <div
             key={p}

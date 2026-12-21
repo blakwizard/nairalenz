@@ -87,18 +87,19 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="border-b border-hairline bg-surface">
-        <div className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-2 px-6">
+        <div className="mx-auto flex h-[72px] max-w-[1200px] items-center gap-2 px-4 sm:px-6">
           <Brand />
           <div className="flex-1" />
           <ThemeToggle />
-          <Button variant="outline" className="h-10 px-4" onClick={() => setOverlay("export")}>
+          <Button variant="outline" className="h-10 px-3 sm:px-4" onClick={() => setOverlay("export")} aria-label="Export">
             <Icon icon={Upload04Icon} size={16} className="text-fg" />
-            Export
+            <span className="hidden sm:inline">Export</span>
           </Button>
           {returning ? (
             <>
               <ButtonLink href="/upload" className="h-10 px-4">
-                Upload new statement
+                <span className="sm:hidden">Upload</span>
+                <span className="hidden sm:inline">Upload new statement</span>
               </ButtonLink>
               <span className="t-small grid size-9 place-items-center rounded-full bg-subtle" title="Signed in as 0803 ••• 2037">
                 TA
@@ -111,13 +112,14 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
             </Button>
           ) : (
             <Button className="h-10 px-4" onClick={() => setOverlay("save")}>
-              Save my labels
+              <span className="sm:hidden">Save labels</span>
+              <span className="hidden sm:inline">Save my labels</span>
             </Button>
           )}
         </div>
       </header>
 
-      <main className="stagger mx-auto max-w-[1200px] px-6 pt-12 pb-20">
+      <main className="stagger mx-auto max-w-[1200px] px-4 pt-8 pb-20 sm:px-6 sm:pt-12">
         {/* Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -127,26 +129,26 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
               {returning ? (viewStmt === 2 ? " · your 2nd statement" : " · your 1st statement") : ""}
             </p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             {clear ? (
-              <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 text-success">
+              <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-success-bg px-2.5 py-1 whitespace-nowrap text-success">
                 <Icon icon={CheckmarkCircle02Icon} size={14} className="text-success" />
                 {returning && viewStmt === 2 ? "100% clear · 16 sorted from your labels" : "100% clear · every naira explained"}
               </span>
             ) : (
-              <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 text-warning">
+              <span className="t-caption inline-flex items-center gap-1.5 rounded-full bg-warning-bg px-2.5 py-1 whitespace-nowrap text-warning">
                 <Icon icon={Alert02Icon} size={14} className="text-warning" />
                 {naira(total.unclear)} still unclear
               </span>
             )}
-            <div role="tablist" aria-label="Period" className="flex gap-1">
+            <div role="tablist" aria-label="Period" className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1">
               {periodsFor(stmtLoaded).map((x) => (
                 <button
                   key={x.key}
                   role="tab"
                   aria-selected={tab === x.key}
                   onClick={() => setTab(x.key)}
-                  className={`t-small h-8 cursor-pointer rounded-lg px-3 ${
+                  className={`t-small h-8 shrink-0 cursor-pointer rounded-lg px-3 whitespace-nowrap ${
                     tab === x.key ? "bg-surface font-medium shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-fg-2 hover:bg-hairline/60 hover:text-fg"
                   }`}
                 >
@@ -158,7 +160,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         </div>
 
         {/* KPI strip */}
-        <section className="mt-6 grid overflow-hidden rounded-xl border border-hairline bg-surface md:grid-cols-4">
+        <section className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-hairline bg-hairline md:grid-cols-4">
           <Kpi
             label="Money in"
             mark="var(--success-solid)"
@@ -211,7 +213,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
         {clear && viewStmt === 2 ? (
           <Insight2 session={session} />
         ) : clear ? (
-          <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-6 py-6">
+          <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-5 py-5 sm:px-6 sm:py-6">
             <div className="flex-1">
               <p className="t-caption text-fg-2 uppercase">What stands out</p>
               <p className="t-heading mt-2">
@@ -225,7 +227,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
             <Image src="/insight.png" alt="" width={203} height={96} className="hidden md:block" />
           </section>
         ) : (
-          <section className="mt-6 flex flex-wrap items-center gap-6 rounded-xl border border-warning-solid/40 bg-warning-bg px-6 py-6">
+          <section className="mt-6 flex flex-wrap items-center gap-5 rounded-xl border border-warning-solid/40 bg-warning-bg px-5 py-5 sm:gap-6 sm:px-6 sm:py-6">
             <div className="flex-1">
               <p className="t-caption text-warning uppercase">Still unclear</p>
               <p className="t-heading mt-2">
@@ -247,7 +249,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
 
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_460px]">
           {/* Where it went */}
-          <section className="rounded-xl border border-hairline bg-surface p-6">
+          <section className="min-w-0 rounded-xl border border-hairline bg-surface p-5 sm:p-6">
             <h2 className="t-body font-medium">Where it went</h2>
             <p className="t-caption mt-0.5 text-fg-2">
               {naira(p.moneyOut)} out {over(period)}, by what it was for
@@ -261,10 +263,10 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
                   <li key={c.name}>
                     <button
                       onClick={() => setDrill(c.name)}
-                      className="-mx-2 grid w-[calc(100%+16px)] cursor-pointer grid-cols-[170px_1fr_90px_44px] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-hover"
+                      className="-mx-2 grid w-[calc(100%+16px)] cursor-pointer grid-cols-[1fr_auto_40px] items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-1.5 text-left hover:bg-hover sm:grid-cols-[170px_1fr_90px_44px] sm:gap-y-0 sm:py-1"
                     >
                     <span className={`t-small ${unclearRow ? "font-medium text-warning" : ""}`}>{c.name}</span>
-                    <span className="h-2">
+                    <span className="order-last col-span-3 h-2 sm:order-none sm:col-span-1">
                       <span
                         className="bar block h-full rounded-full"
                         style={{
@@ -286,7 +288,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
 
           <div className="space-y-6">
             {/* People */}
-            <section className="rounded-xl border border-hairline bg-surface p-6">
+            <section className="rounded-xl border border-hairline bg-surface p-5 sm:p-6">
               <h2 className="t-body font-medium">People you send money to</h2>
               <p className="t-caption mt-0.5 text-fg-2">
                 {p.people.some((x) => !x.label)
@@ -315,7 +317,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
             {returning && viewStmt === 2 && period === "all" && prev ? (
               <SinceLast now={p} prev={prev} />
             ) : (
-            <section className="rounded-xl border border-hairline bg-surface p-6">
+            <section className="rounded-xl border border-hairline bg-surface p-5 sm:p-6">
               <div className="flex items-center justify-between">
                 <h2 className="t-body font-medium">Left out, and why</h2>
                 <span className="t-body font-medium tnum">{naira(p.leftOut.total)}</span>
@@ -344,7 +346,7 @@ export function PulseView({ demo, open }: { demo?: string; open?: string }) {
             )}
 
             {/* Small charges */}
-            <section className="rounded-xl border border-hairline bg-surface p-6">
+            <section className="rounded-xl border border-hairline bg-surface p-5 sm:p-6">
               <h2 className="t-body font-medium">Small charges you didn’t notice</h2>
               <p className="t-caption mt-0.5 text-fg-2">
                 {p.charges.count} charges · {naira(p.charges.total)} {over(period).replace("over ", "in ")}
@@ -430,7 +432,7 @@ function Kpi({
   valueCls?: string;
 }) {
   return (
-    <div className={`px-5 py-6 ${divider ? "md:border-l md:border-hairline" : ""}`}>
+    <div className={`min-w-0 bg-surface px-4 py-5 sm:px-5 sm:py-6 ${divider ? "" : ""}`}>
       <p className="t-small flex items-center gap-2 text-fg-2">
         {mark && <span className="h-3.5 w-[3px] rounded-full" style={{ background: mark }} />}
         {label}
@@ -520,16 +522,17 @@ function PaydayCurve({ period, stmt }: { period: Period; stmt: 1 | 2 }) {
   }
 
   return (
-    <section className="mt-6 rounded-xl border border-hairline bg-surface p-6">
+    <section className="mt-6 rounded-xl border border-hairline bg-surface p-5 sm:p-6">
       <h2 className="t-body font-medium">Your payday curve</h2>
       <p className="t-caption mt-0.5 text-fg-2">
         {stmt === 2
           ? `December’s spending left January tight: your balance fell to ${naira(c.low.b)} two days before payday.`
           : "About 40% of each salary is gone within 10 days of payday. Your balance is lowest just before the 25th."}
       </p>
+      <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="mt-5 w-full overflow-visible"
+        className="mt-5 w-full min-w-[640px] overflow-visible"
         role="img"
         aria-label={`Balance over time. Lowest ${naira(c.low.b)} on ${c.low.date}.`}
         onMouseMove={onMove}
@@ -590,6 +593,7 @@ function PaydayCurve({ period, stmt }: { period: Period; stmt: 1 | 2 }) {
           </text>
         ))}
       </svg>
+      </div>
     </section>
   );
 }
@@ -600,7 +604,7 @@ function Insight2({ session }: { session: Session }) {
   const cat = (p: ReturnType<typeof buildPulse>, n: string) => p.categories.find((c) => c.name === n)?.value ?? 0;
   const mumExtra = cat(dec, "Family support") - 30000;
   return (
-    <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-6 py-6">
+    <section className="mt-6 flex items-center gap-6 rounded-xl bg-insight px-5 py-5 sm:px-6 sm:py-6">
       <div className="flex-1">
         <p className="t-caption text-fg-2 uppercase">What stands out</p>
         <p className="t-heading mt-2">December cost {naira(dec.moneyOut)}, your most expensive month so far.</p>
@@ -624,7 +628,7 @@ function SinceLast({ now, prev }: { now: ReturnType<typeof buildPulse>; prev: Re
     { label: "Small charges, per month", a: Math.floor(prev.charges.total / 3), b: Math.floor(now.charges.total / 2), kind: "pct" as const, bad: false },
   ];
   return (
-    <section className="rounded-xl border border-hairline bg-surface p-6">
+    <section className="rounded-xl border border-hairline bg-surface p-5 sm:p-6">
       <div className="flex items-baseline justify-between">
         <h2 className="t-body font-medium">Since your last statement</h2>
         <span className="t-caption text-fg-2">vs Sep – Nov</span>

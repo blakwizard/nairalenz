@@ -28,7 +28,7 @@ function FirstTimeRead() {
   return (
     <Page>
       <FlowHeader step="Step 3 of 3 · Clarify" back={false} />
-      <main className="flex flex-1 justify-center px-6 py-16">
+      <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="stagger w-full max-w-[800px]">
           <h1 className="t-display">Here’s what we found, Tobi.</h1>
           <p className="t-lead mt-2 text-fg-2">GTBank · Tobiloba Grace Adeleke ····4417 · 1 Sep – 30 Nov 2026</p>
@@ -47,7 +47,7 @@ function FirstTimeRead() {
           {/* Is this you? */}
           <div className="mt-6 rounded-xl border border-primary p-5">
             <p className="t-caption text-fg-2 uppercase">First, one quick check</p>
-            <div className="mt-4 flex gap-4">
+            <div className="mt-4 flex gap-3 sm:gap-4">
               <Avatar initials="TA" tone="info" />
               <div className="flex-1">
                 <p className="t-body font-medium">Is ADELEKE TOBILOBA GRACE at Kuda your own account?</p>
@@ -110,7 +110,7 @@ function FirstTimeRead() {
             ))}
           </ul>
 
-          <div className="mt-8 flex items-center gap-6">
+          <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-6">
             <ButtonLink href="/clarify" size="lg">
               {answered > 0 && answered < 5 ? "Continue the questions" : "Answer 5 quick questions"}
               <Icon icon={ArrowRight02Icon} size={18} className="text-on-primary" />

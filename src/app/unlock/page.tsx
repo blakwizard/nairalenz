@@ -54,7 +54,7 @@ export default function Unlock() {
   return (
     <Page>
       <FlowHeader step="Step 1 of 3 · Upload › Unlock" back="/upload?state=locked" />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
         <form onSubmit={submit} className="w-full max-w-[440px] text-center">
           <span className={`mx-auto grid size-14 place-items-center rounded-full ${unlocked ? "bg-success-bg" : "bg-subtle"}`}>
             <Icon

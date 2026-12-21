@@ -82,7 +82,7 @@ export function Modal({
   const reduce = useReducedMotion();
   return (
     <motion.div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/30 p-6 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/30 p-3 backdrop-blur-[3px] sm:p-6"
       onClick={onClose}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -97,7 +97,7 @@ export function Modal({
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: reduce ? 1 : 0.96 }}
         transition={{ duration: 0.22, ease: EASE_OUT }}
-        className="w-full rounded-[28px] bg-elevated p-10 shadow-[0_16px_40px_rgba(0,0,0,.16)]"
+        className="w-full rounded-[24px] bg-elevated p-6 shadow-[0_16px_40px_rgba(0,0,0,.16)] sm:rounded-[28px] sm:p-10"
         style={{ maxWidth: width }}
       >
         {children}
@@ -166,7 +166,7 @@ export function DrillDown({
 
   return (
     <Sheet onClose={onClose} label={category} enter={!opened.current}>
-      <div className="flex items-start gap-3 border-b border-hairline px-7 pt-7 pb-5">
+      <div className="flex items-start gap-2 border-b border-hairline px-5 pt-5 pb-4 sm:gap-3 sm:px-7 sm:pt-7 sm:pb-5">
         <div className="flex-1">
           <h2 className="t-heading" aria-live="polite">{category}</h2>
           <p className="t-small text-fg-2">
@@ -197,7 +197,7 @@ export function DrillDown({
         )}
         <CloseBtn onClick={onClose} />
       </div>
-      <div ref={scroller} key={category} className="fade-in flex-1 overflow-y-auto px-7 py-6">
+      <div ref={scroller} key={category} className="fade-in flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
         <div className="flex items-end gap-4">
           <div className="flex-1">
             <p className="t-display tnum">{naira(total)}</p>
@@ -246,7 +246,7 @@ export function DrillDown({
                       onClick={() => setOpen(r)}
                       className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-transparent px-2.5 py-3 text-left hover:border-hairline hover:bg-hover"
                     >
-                      <span className="t-small w-14 shrink-0 text-fg-2">{day(r.date)}</span>
+                      <span className="t-small w-12 shrink-0 text-fg-2 sm:w-14">{day(r.date)}</span>
                       <span className="min-w-0 flex-1">
                         <span className="t-small block font-medium">{r.name}</span>
                         <span className="t-mono block truncate text-fg-2">{r.narration}</span>
@@ -311,14 +311,14 @@ function TxnDetail({ row, back, onClose, category, stmt }: { row: Row; back: () 
 
   return (
     <Sheet onClose={onClose} label={row.name} enter={false}>
-      <div className="flex items-center gap-3 border-b border-hairline px-7 py-5">
+      <div className="flex items-center gap-3 border-b border-hairline px-5 py-4 sm:px-7 sm:py-5">
         <button onClick={back} aria-label={`Back to ${category}`} className="grid size-9 cursor-pointer place-items-center rounded-lg bg-subtle hover:bg-hairline">
           <Icon icon={ArrowLeft02Icon} size={18} className="text-fg" />
         </button>
         <span className="t-small flex-1 text-fg-2">{category}</span>
         <CloseBtn onClick={onClose} />
       </div>
-      <div className="page-enter flex-1 overflow-y-auto px-7 py-7">
+      <div className="page-enter flex-1 overflow-y-auto px-5 py-6 sm:px-7 sm:py-7">
         <h2 className="t-title">{row.name}</h2>
         <p className="t-body mt-1 text-fg-2">
           {naira(row.debit)} · {day(row.date)} {row.date.slice(-4)} · {/POS|WEB/.test(row.narration) ? "card payment" : "transfer"}
@@ -326,9 +326,9 @@ function TxnDetail({ row, back, onClose, category, stmt }: { row: Row; back: () 
 
         <div className="mt-6 rounded-xl border border-dashed border-strong px-4 py-3.5">
           <p className="t-caption text-fg-3 uppercase">On your statement</p>
-          <p className="t-mono mt-1.5 flex gap-4 text-fg-2">
+          <p className="t-mono mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-fg-2">
             <span>{row.date}</span>
-            <span className="flex-1">{row.narration}</span>
+            <span className="order-last basis-full sm:order-none sm:basis-0 sm:flex-1">{row.narration}</span>
             <span className="tnum">−{row.debit.toLocaleString("en-NG", { minimumFractionDigits: 2 })}</span>
           </p>
         </div>
@@ -459,7 +459,7 @@ export function ExportModal({ onClose, stmt = 1 }: { onClose: () => void; stmt?:
         <CloseBtn onClick={onClose} />
       </div>
 
-      <div className="mt-7 grid grid-cols-2 gap-4">
+      <div className="mt-7 grid gap-4 sm:grid-cols-2">
         <FormatCard selected={format === "pdf"} onClick={() => setFormat("pdf")} title="One-page summary" sub="PDF · the four numbers, where it went, people, small charges">
           <div className="h-full rounded-md bg-surface p-4">
             <p className="t-small font-medium">Money Pulse · {range}</p>
@@ -491,7 +491,7 @@ export function ExportModal({ onClose, stmt = 1 }: { onClose: () => void; stmt?:
         />
       </div>
 
-      <div className="mt-8 grid grid-cols-2 gap-3">
+      <div className="mt-8 grid gap-3 sm:grid-cols-2">
         <Button size="lg" onClick={download}>
           <Icon icon={Download04Icon} size={18} className="text-on-primary" />
           Download {format === "pdf" ? "PDF" : "CSV"}
@@ -517,7 +517,7 @@ function FormatCard({ selected, onClick, title, sub, children }: { selected: boo
       aria-pressed={selected}
       className={`cursor-pointer rounded-2xl border p-4 text-left ${selected ? "border-primary ring-1 ring-primary" : "border-hairline hover:border-strong"}`}
     >
-      <div className="h-[188px] rounded-lg bg-subtle p-4">{children}</div>
+      <div className="h-[140px] overflow-hidden rounded-lg bg-subtle p-4 sm:h-[188px]">{children}</div>
       <p className="t-body mt-4 font-medium">{title}</p>
       <p className="t-small mt-1 text-fg-2">{sub}</p>
     </button>
@@ -712,7 +712,7 @@ export function CodeStep({
       <p className="t-body mt-2 text-fg-2">{sub ?? `We sent a 6-digit code to ${masked}. Your answers save as soon as the last digit is in.`}</p>
       <div className="mt-7 text-left">
         <p className="t-small font-medium">Enter the code</p>
-        <div className="mt-2 grid grid-cols-6 gap-2.5">
+        <div className="mt-2 grid grid-cols-6 gap-1.5 sm:gap-2.5">
           {digits.map((d, i) => (
             <input
               key={i}

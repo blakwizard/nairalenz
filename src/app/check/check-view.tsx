@@ -79,7 +79,7 @@ export function CheckView({ state }: { state: CheckState }) {
   return (
     <Page>
       <FlowHeader step="Step 2 of 3 · Read › Check" back={false} />
-      <main className="flex flex-1 justify-center px-6 py-16">
+      <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="w-full max-w-[560px]">
           <span className={`t-caption inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${pillCls}`}>
             <Icon icon={pillIcon} size={14} className="text-current" />
@@ -118,7 +118,7 @@ export function CheckView({ state }: { state: CheckState }) {
             </div>
           )}
           {state === "incomplete" && (
-            <div className="mt-4 flex gap-1.5">
+            <div className="mt-4 flex flex-wrap gap-1.5">
               {[1, 2, 3, 4, 5, 6].map((p) => (
                 <span
                   key={p}
@@ -143,7 +143,7 @@ export function CheckView({ state }: { state: CheckState }) {
             </>
           ) : (
             <>
-              <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <ButtonLink href="/upload" className="h-10">
                   <Icon icon={Upload04Icon} size={16} className="text-on-primary" />
                   Upload the statement again

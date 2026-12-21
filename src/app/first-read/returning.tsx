@@ -15,7 +15,7 @@ export function ReturningFirstRead() {
   return (
     <Page>
       <FlowHeader step="Step 3 of 3 · Clarify" back={false} />
-      <main className="flex flex-1 justify-center px-6 py-16">
+      <main className="flex flex-1 justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="stagger w-full max-w-[800px]">
           <h1 className="t-display">Welcome back, Tobi. Your labels did the work.</h1>
           <p className="t-lead mt-2 text-fg-2">Second statement · GTBank ····4417 · 1 Dec 2026 – 31 Jan 2027</p>
@@ -46,7 +46,7 @@ export function ReturningFirstRead() {
                 <Avatar initials={r.initials} tone={r.tone} size={28} />
                 <span className="t-small flex-1 font-medium">{r.who}</span>
                 <span className="t-caption rounded-md bg-subtle px-2 py-0.5">{r.tag}</span>
-                <span className="t-small w-48 text-right tnum text-fg-2">{r.meta}</span>
+                <span className="t-small hidden w-48 text-right tnum text-fg-2 sm:block">{r.meta}</span>
               </li>
             ))}
           </ul>
@@ -68,7 +68,7 @@ export function ReturningFirstRead() {
             )}
           </div>
 
-          <div className="mt-8 flex items-center gap-6">
+          <div className="mt-8 flex flex-wrap items-center gap-4 sm:gap-6">
             {answered ? (
               <ButtonLink href="/pulse" size="lg">
                 See my Money Pulse

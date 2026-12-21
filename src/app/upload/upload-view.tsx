@@ -56,7 +56,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
     <Page>
       <FlowHeader step="Step 1 of 3 · Upload" back={returning ? undefined : "/privacy"} />
       <input ref={input} type="file" accept=".pdf,.csv,.xlsx,.xls" hidden onChange={onFile} />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="w-full max-w-[640px]">
           <h1 className="t-display">Upload your bank statement</h1>
           <p className="t-body mt-2 text-fg-2">
@@ -106,7 +106,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
           )}
 
           {/* Promise + help row */}
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <span className="t-small flex items-center gap-1.5 text-fg-2">
               <Icon icon={Shield01Icon} size={16} />
               Deleted right after reading
@@ -137,7 +137,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
             </Button>
           )}
           {state === "scan" && (
-            <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <Button size="lg" onClick={pick}>
                 Choose another file
               </Button>
@@ -147,7 +147,7 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
             </div>
           )}
           {(state === "unsupported" || state === "toolarge") && (
-            <div className="mt-6 grid grid-cols-2 items-center gap-3">
+            <div className="mt-6 grid items-center gap-3 sm:grid-cols-2">
               <Button size="lg" onClick={pick}>
                 {state === "toolarge" ? "Choose a smaller file" : "Choose another file"}
               </Button>
@@ -170,8 +170,8 @@ export function UploadView({ state, own }: { state: UploadState; own: boolean })
                 <li className="t-caption text-fg-3">+ more</li>
               </ul>
 
-              <div className="mt-9 flex items-center gap-4 rounded-xl border border-hairline px-5 py-4">
-                <div className="flex-1">
+              <div className="mt-9 flex flex-wrap items-center gap-4 rounded-xl border border-hairline px-5 py-4">
+                <div className="min-w-[200px] flex-1">
                   <p className="t-body font-medium">Don’t have a statement handy?</p>
                   <p className="t-small mt-0.5 text-fg-2">
                     Try a sample GTBank statement ({returning ? "Dec 2026 – Jan 2027" : "Sep–Nov 2026"})
@@ -344,7 +344,7 @@ function HelpDrawer({ onClose, onPick }: { onClose: () => void; onPick: () => vo
         role="dialog"
         aria-label="Get your statement"
         onClick={(e) => e.stopPropagation()}
-        className="sheet-in absolute top-2.5 right-2.5 bottom-2.5 flex w-[calc(100%-20px)] max-w-[520px] flex-col gap-6 overflow-y-auto rounded-[20px] bg-elevated p-8 shadow-[0_12px_32px_rgba(0,0,0,.12)]"
+        className="sheet-in absolute top-2.5 right-2.5 bottom-2.5 flex w-[calc(100%-20px)] max-w-[520px] flex-col gap-6 overflow-y-auto rounded-[20px] bg-elevated p-5 sm:p-8 shadow-[0_12px_32px_rgba(0,0,0,.12)]"
       >
         <div className="flex items-start gap-3">
           <div className="flex-1">

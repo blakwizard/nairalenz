@@ -33,7 +33,7 @@ export default function Declaration() {
   return (
     <Page>
       <FlowHeader back="/" />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
+      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 sm:py-16">
         <div className="stagger w-full max-w-[800px] text-center">
           <div className="mx-auto grid size-14 place-items-center rounded-full bg-success-bg">
             <Icon icon={Shield01Icon} size={26} className="text-success" />

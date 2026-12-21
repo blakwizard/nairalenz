@@ -25,12 +25,12 @@ const mix = [
 export default function Intro() {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="mx-auto w-full max-w-[1200px] px-6">
+      <header className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <div className="flex h-20 items-center border-b border-hairline">
           <Brand />
           <div className="flex-1" />
           <ThemeToggle />
-          <ButtonLink href="/privacy" variant="ghost" className="ml-2">
+          <ButtonLink href="/privacy" variant="ghost" className="ml-2 hidden sm:inline-flex">
             How it works
           </ButtonLink>
           <ButtonLink href="/sign-in" variant="outline" className="ml-2">
@@ -39,7 +39,7 @@ export default function Intro() {
         </div>
       </header>
 
-      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-16 px-6 py-6 lg:grid-cols-[520px_1fr] lg:gap-20">
+      <main className="mx-auto grid w-full max-w-[1200px] flex-1 grid-cols-1 items-center gap-16 px-4 py-6 sm:px-6 lg:grid-cols-[520px_1fr] lg:gap-20">
         <section className="stagger py-10">
           <h1 className="t-display-xl">See where your naira really went.</h1>
           <p className="t-lead mt-5 text-fg-2">
@@ -73,7 +73,7 @@ function HeroCard() {
   return (
     <div
       aria-label="Example: a raw statement line, how NairaLenz reads it, and a spending summary"
-      className="relative flex min-h-[640px] items-center overflow-hidden rounded-[20px] bg-subtle p-6 lg:min-h-[771px] lg:p-9"
+      className="relative flex min-h-[520px] items-center overflow-hidden rounded-[20px] bg-subtle p-4 sm:p-6 lg:min-h-[771px] lg:p-9"
     >
       <Image
         src="/hero-bg.jpg"
@@ -87,10 +87,10 @@ function HeroCard() {
         {/* Raw line */}
         <div className="rounded-2xl border border-dashed border-white/80 bg-white/45 px-5 py-4 backdrop-blur-xl dark:border-white/15 dark:bg-white/5">
           <p className="t-mono uppercase tracking-wide text-fg-3">Your statement says</p>
-          <div className="t-mono mt-2 flex gap-4 text-fg-2">
+          <div className="t-mono mt-2 flex flex-wrap gap-x-4 gap-y-1 text-fg-2">
             <span className="shrink-0 text-fg-3">03-Sep-2026</span>
-            <span className="flex-1">NIP/GTB/CHIDI EZE NWANKWO/TRF TO CHIDI/0712</span>
-            <span className="shrink-0 tnum">−45,000.00</span>
+            <span className="order-last basis-full sm:order-none sm:basis-0 sm:flex-1">NIP/GTB/CHIDI EZE NWANKWO/TRF TO CHIDI/0712</span>
+            <span className="ml-auto shrink-0 tnum sm:ml-0">−45,000.00</span>
           </div>
         </div>
 

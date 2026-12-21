@@ -186,3 +186,11 @@ body {
 [data-theme="dark"] .bg-primary { background-color: #fafafa; }
 [data-theme="dark"] .hover\:bg-primary-hover:hover { background-color: #e5e5e5; }
 [data-theme="dark"] .text-on-primary { color: #0a0a0a; }
+
+/* ---------- Phone type scale ---------- */
+@media (max-width: 639px) {
+  .t-display-xl { font-size: 40px; }
+  .t-hero { font-size: 34px; }
+  .t-display { font-size: 26px; }
+  .t-title { font-size: 21px; }
+}

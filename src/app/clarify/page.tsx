@@ -65,8 +65,8 @@ export default function Clarify() {
         back="/first-read"
         backLabel={returning ? "Back to first read" : "Back to summary"}
       />
-      <main className="flex flex-1 items-center justify-center px-6 py-16">
-        <div className="grid w-full max-w-[1100px] items-start gap-8 md:grid-cols-[320px_1fr]">
+      <main className="flex flex-1 items-center justify-center px-4 py-8 sm:px-6 sm:py-16">
+        <div className="grid w-full max-w-[1100px] min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[320px_minmax(0,1fr)] md:gap-8">
           <Rail answers={answers} current={q?.id} pct={pct} remaining={unclearStart - settled} questions={questions} returning={returning} />
 
           <div>
@@ -143,7 +143,7 @@ function Rail({
         {complete ? "Every naira is explained" : `${naira(remaining)} still unclear`}
       </p>
 
-      <ol className="mt-5 space-y-1.5">
+      <ol className="mt-5 hidden space-y-1.5 md:block">
         {questions.map((x) => {
           const a = answers[x.id];
           const isCurrent = x.id === current;
@@ -204,8 +204,8 @@ function QuestionCard({
   const options = useMemo(() => q.options, [q]);
 
   return (
-    <section className="page-enter rounded-2xl border border-hairline bg-surface p-7">
-      <div className="flex items-center gap-4">
+    <section className="page-enter min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-7">
+      <div className="flex items-center gap-3 sm:gap-4">
         <Avatar initials={q.initials} tone={q.tone} size={48} />
         <div className="flex-1">
           <h1 className="t-heading">{q.who}</h1>
@@ -216,10 +216,10 @@ function QuestionCard({
 
       <div className="mt-6 rounded-xl bg-hover px-4 dark:bg-subtle">
         {lines.map((r) => (
-          <div key={r.date + r.narration} className="t-mono flex gap-4 border-b border-hairline py-3.5 last:border-b-0">
+          <div key={r.date + r.narration} className="t-mono flex flex-wrap gap-x-4 gap-y-1 border-b border-hairline py-3.5 last:border-b-0">
             <span className="text-fg-3">{r.date}</span>
-            <span className="flex-1 truncate text-fg-2">{r.narration}</span>
-            <span className="tnum text-fg">
+            <span className="order-last min-w-0 basis-full truncate text-fg-2 sm:order-none sm:basis-0 sm:flex-1">{r.narration}</span>
+            <span className="ml-auto tnum text-fg sm:ml-0">
               {r.credit ? "+" : "−"}
               {naira(r.credit || r.debit, 2)}
             </span>
@@ -265,9 +265,9 @@ function QuestionCard({
         })}
       </div>
 
-      <div className="mt-6 flex items-center border-t border-hairline pt-5">
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-hairline pt-5">
         {q.remember ? (
-          <label className="t-small flex flex-1 cursor-pointer items-center gap-2.5">
+          <label className="t-small flex min-w-[200px] flex-1 cursor-pointer items-center gap-2.5">
             <input type="checkbox" checked={remember} onChange={(e) => onRemember(e.target.checked)} className="peer sr-only" />
             <span className="grid size-[18px] place-items-center rounded-[4px] border border-strong peer-checked:border-primary peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-primary">
               {remember && <Icon icon={Tick02Icon} size={13} strokeWidth={2.5} className="text-on-primary" />}
@@ -291,7 +291,7 @@ function AllClear({ answers, questions, returning }: { answers: Record<string, s
   const allClear = skipped.length === 0;
   const unclear = skipped.reduce((s, x) => s + x.settles, 0);
   return (
-    <section className="page-enter rounded-2xl border border-hairline bg-surface p-7">
+    <section className="page-enter min-w-0 rounded-2xl border border-hairline bg-surface p-5 sm:p-7">
       <div className="flex items-center gap-4">
         <span className={`grid size-12 place-items-center rounded-full ${allClear ? "bg-success-bg" : "bg-subtle"}`}>
           <Icon icon={CheckmarkCircle02Icon} size={24} className={allClear ? "text-success" : "text-fg"} />
@@ -314,7 +314,7 @@ function AllClear({ answers, questions, returning }: { answers: Record<string, s
               <Avatar initials={r.initials} tone={r.tone} size={28} />
               <span className="t-small flex-1 font-medium">{r.who}</span>
               <span className="t-caption rounded-md bg-subtle px-2 py-0.5">{r.tag}</span>
-              <span className="t-small w-44 text-right tnum text-fg-2">{r.meta}</span>
+              <span className="t-small hidden w-44 text-right tnum text-fg-2 sm:block">{r.meta}</span>
             </li>
           ))}
         {questions.map((x) => {
@@ -324,12 +324,12 @@ function AllClear({ answers, questions, returning }: { answers: Record<string, s
               <Avatar initials={x.initials} tone={x.tone} size={28} />
               <span className="t-small flex-1 font-medium">{x.who}</span>
               <span className="t-caption rounded-md bg-subtle px-2 py-0.5">{a === "skip" ? "Skipped" : x.doneTag(a)}</span>
-              <span className="t-small w-44 text-right tnum text-fg-2">{x.doneMeta}</span>
+              <span className="t-small hidden w-44 text-right tnum text-fg-2 sm:block">{x.doneMeta}</span>
             </li>
           );
         })}
       </ul>
-      <div className="mt-6 flex items-center gap-4">
+      <div className="mt-6 flex flex-wrap items-center gap-4">
         <ButtonLink href={allClear ? "/pulse" : "/pulse?state=unclear"} size="lg">
           See my Money Pulse
           <Icon icon={ArrowRight02Icon} size={18} className="text-on-primary" />
