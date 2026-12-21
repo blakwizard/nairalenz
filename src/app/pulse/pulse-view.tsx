@@ -19,9 +19,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { DemoStates, naira } from "@/components/flow";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Brand, ButtonLink, Icon } from "@/components/ui";
+import { Brand, Button, ButtonLink, Icon } from "@/components/ui";
 import { UNCLEAR, buildPulse, catColor, curve, type Period } from "@/lib/pulse";
 import { setSession, useSession, type Session } from "@/lib/session";
+import { DrillDown, ExportModal, SaveFlow } from "./overlays";
 
 const ALL_CLEAR: Session = {
   self: "mine",
@@ -45,9 +46,11 @@ const over = (p: Period) => (p === "all" ? "over 3 months" : `in ${p === "Sep" ?
 
 const pct = (v: number) => (v < 0.01 ? `${(v * 100).toFixed(1)}%` : `${Math.round(v * 100)}%`);
 
-export function PulseView({ demo }: { demo?: string }) {
+export function PulseView({ demo, open }: { demo?: string; open?: string }) {
   const session = useSession();
   const [period, setPeriod] = useState<Period>("all");
+  const [drill, setDrill] = useState<string | null>(open ?? null);
+  const [overlay, setOverlay] = useState<"export" | "save" | null>(null);
 
   // Demo shortcuts: jump straight to a fully answered or an untouched Pulse.
   useEffect(() => {
@@ -68,13 +71,20 @@ export function PulseView({ demo }: { demo?: string }) {
           <Brand />
           <div className="flex-1" />
           <ThemeToggle />
-          <ButtonLink href="/export" variant="outline" className="h-10 px-4">
+          <Button variant="outline" className="h-10 px-4" onClick={() => setOverlay("export")}>
             <Icon icon={Upload04Icon} size={16} className="text-fg" />
             Export
-          </ButtonLink>
-          <ButtonLink href="/pulse/save" className="h-10 px-4">
-            Save my labels
-          </ButtonLink>
+          </Button>
+          {session.savedAs ? (
+            <Button variant="secondary" className="h-10 px-4" onClick={() => setOverlay("save")}>
+              <Icon icon={CheckmarkCircle02Icon} size={16} className="text-success" />
+              Labels saved
+            </Button>
+          ) : (
+            <Button className="h-10 px-4" onClick={() => setOverlay("save")}>
+              Save my labels
+            </Button>
+          )}
         </div>
       </header>
 
@@ -202,13 +212,17 @@ export function PulseView({ demo }: { demo?: string }) {
             <p className="t-caption mt-0.5 text-fg-2">
               {naira(p.moneyOut)} out {over(period)}, by what it was for
             </p>
-            <ul className="mt-6 space-y-[15px]">
+            <ul className="mt-5 space-y-[7px]">
               {p.categories.map((c) => {
                 const max = p.categories.find((x) => x.name !== UNCLEAR)?.value ?? 1;
                 const top = p.categories[0].value;
                 const unclearRow = c.name === UNCLEAR;
                 return (
-                  <li key={c.name} className="grid grid-cols-[170px_1fr_90px_44px] items-center gap-3">
+                  <li key={c.name}>
+                    <button
+                      onClick={() => setDrill(c.name)}
+                      className="-mx-2 grid w-[calc(100%+16px)] cursor-pointer grid-cols-[170px_1fr_90px_44px] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-hover"
+                    >
                     <span className={`t-small ${unclearRow ? "font-medium text-warning" : ""}`}>{c.name}</span>
                     <span className="h-2">
                       <span
@@ -223,6 +237,7 @@ export function PulseView({ demo }: { demo?: string }) {
                     </span>
                     <span className="t-small text-right font-medium tnum">{naira(c.value)}</span>
                     <span className="t-caption text-right tnum text-fg-2">{pct(c.share)}</span>
+                    </button>
                   </li>
                 );
               })}
@@ -270,6 +285,9 @@ export function PulseView({ demo }: { demo?: string }) {
                 {p.leftOut.reversed > 0 && (
                   <LeftOut icon={Cancel01Icon} tone="danger" title="Failed transfer to Kunle" sub="Reversed the next day" value={p.leftOut.reversed} />
                 )}
+                {p.leftOut.manual > 0 && (
+                  <LeftOut icon={Cancel01Icon} tone="info" title="Left out by you" sub={`${p.leftOut.manualN} payment${p.leftOut.manualN > 1 ? "s" : ""} · from a category`} value={p.leftOut.manual} />
+                )}
                 {p.leftOut.total === 0 && <li className="t-small py-2 text-fg-2">Nothing left out {over(period)}.</li>}
               </ul>
               {!clear && (
@@ -312,11 +330,16 @@ export function PulseView({ demo }: { demo?: string }) {
         </div>
       </main>
 
+      {drill && <DrillDown category={drill} period={period} onClose={() => setDrill(null)} />}
+      {overlay === "export" && <ExportModal onClose={() => setOverlay(null)} />}
+      {overlay === "save" && <SaveFlow onClose={() => setOverlay(null)} />}
+
       <DemoStates
         current={clear ? "clear" : "unclear"}
         states={[
           { key: "clear", label: "All clear (every question answered)", href: "/pulse?demo=clear" },
           { key: "unclear", label: "With unclear money (skipped)", href: "/pulse?demo=unclear" },
+          { key: "drill", label: "Open Food delivery", href: "/pulse?open=Food%20delivery" },
         ]}
       />
     </div>

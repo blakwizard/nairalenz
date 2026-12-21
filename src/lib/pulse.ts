@@ -34,7 +34,9 @@ const answerToCategory: Record<string, string> = {
   "Something else…": "Other",
 };
 
-type Kind = { type: "in" | "out"; category: string } | { type: "leftout"; reason: "self" | "passon" | "reversed" };
+type Kind = { type: "in" | "out"; category: string } | { type: "leftout"; reason: "self" | "passon" | "reversed" | "manual" };
+
+export const rowKey = (r: Row) => `${r.date}|${r.narration}|${r.balance}`;
 
 function personOf(r: Row): string | null {
   const n = r.narration;
@@ -48,6 +50,9 @@ function personOf(r: Row): string | null {
 
 export function classify(r: Row, s: Session): Kind {
   const dir = r.credit > 0 ? "in" : "out";
+  const o = s.overrides?.rows?.[rowKey(r)] ?? s.overrides?.names?.[r.name];
+  if (o === "__leftout") return { type: "leftout", reason: "manual" };
+  if (o) return { type: dir, category: o };
   if (r.tag === "Reversed") return { type: "leftout", reason: "reversed" };
   if (r.tag === "Own account") {
     if (s.self === "mine") return { type: "leftout", reason: "self" };
@@ -77,7 +82,7 @@ export function buildPulse(s: Session, period: Period) {
 
   const out = new Map<string, number>();
   const inc = new Map<string, number>();
-  const leftOut = { self: 0, selfN: 0, passon: 0, reversed: 0 };
+  const leftOut = { self: 0, selfN: 0, passon: 0, reversed: 0, manual: 0, manualN: 0 };
   const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
 
   for (const r of rows) {
@@ -87,7 +92,10 @@ export function buildPulse(s: Session, period: Period) {
         leftOut.self += r.debit;
         leftOut.selfN++;
       } else if (k.reason === "passon") leftOut.passon += r.debit; // count the money once (the outgoing leg)
-      else leftOut.reversed += r.debit;
+      else if (k.reason === "manual") {
+        leftOut.manual += r.debit || r.credit;
+        leftOut.manualN++;
+      } else leftOut.reversed += r.debit;
     } else if (k.type === "in") add(inc, k.category, r.credit);
     else add(out, k.category, r.debit);
   }
@@ -161,7 +169,7 @@ export function buildPulse(s: Session, period: Period) {
     categories,
     charges: { groups: chargeGroups, total: chargesTotal, count: charges.length },
     people,
-    leftOut: { ...leftOut, total: leftOut.self + leftOut.passon + leftOut.reversed },
+    leftOut: { ...leftOut, total: leftOut.self + leftOut.passon + leftOut.reversed + leftOut.manual },
     fixed,
     fixedPeople,
   };
@@ -184,3 +192,16 @@ export function curve(period: Period) {
   const mid = next ? (lowT + toDate(next.date).getTime()) / 2 : lowT;
   return { points, paydays, low: { t: mid, b: low.balance, date: low.date } };
 }
+
+/** All outgoing rows in a category for a period, newest first — for the drill-down. */
+export function rowsIn(category: string, s: Session, period: Period) {
+  return statement1
+    .filter((r) => (period === "all" || month(r) === period) && r.debit > 0)
+    .filter((r) => {
+      const k = classify(r, s);
+      return k.type === "out" && k.category === category;
+    })
+    .reverse();
+}
+
+export const monthOf = month;

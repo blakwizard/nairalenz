@@ -13,6 +13,10 @@ export type Session = {
   /** Answer per question id; "skip" means not sure */
   answers: Record<string, string>;
   remember: Record<string, boolean>;
+  /** Category changes made in the drill-down. "__leftout" removes from the picture. */
+  overrides?: { rows?: Record<string, string>; names?: Record<string, string> };
+  /** Set once labels are saved with a one-time code */
+  savedAs?: string;
 };
 
 const KEY = "nlz-session";
